@@ -24,6 +24,7 @@
     { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
     { key: "library", href: "medicine-library.html", ico: "📚", label: "Medicine Study Library" },
     { key: "directory", href: "drug-directory.html", ico: "🇮🇳", label: "Indian Drug Directory" },
+    { key: "report", href: "index.html#report", ico: "🖨️", label: "Report for my doctor" },
     { key: "about", href: "index.html#about", ico: "ℹ️", label: "About & sources" },
     { key: "changelog", href: "index.html#changelog", ico: "✨", label: "What's new" }
   ];
@@ -70,7 +71,7 @@
     if (page === "medicine-library.html") return "library";
     if (page === "drug-directory.html") return "directory";
     var h = location.hash.slice(1).split("/")[0];
-    return ({ "": "home", home: "home", d: "home", medicines: "medicines", m: "medicines", ingredients: "ingredients", i: "ingredients", compare: "compare", saved: "saved" })[h] || "home";
+    return ({ "": "home", home: "home", d: "home", medicines: "medicines", m: "medicines", ingredients: "ingredients", i: "ingredients", compare: "compare", saved: "saved", report: "report", about: "about", changelog: "changelog" })[h] || "home";
   }
   function favCount() {
     try { var x = JSON.parse(localStorage.getItem("medsense-favs")); return x ? (x.d || []).length + (x.m || []).length : 0; }
