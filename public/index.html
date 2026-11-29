@@ -475,10 +475,41 @@ function meds(){
     return "Other forms";
   }
   const ORDER=["Tablets","Capsules","Syrups & liquids","Drops","Sprays","Inhalers","Injections","Creams, gels & topicals","Powders & sachets","Veterinary forms","Other forms"];
-  app.innerHTML='<h2>All medicines</h2><p class="lead">Grouped by form. Search to narrow the list, or jump to a section below.</p>'+
-  '<div class="search-top"><input id="mq" type="search" placeholder="Search medicines or purpose" aria-label="Search medicines"></div>'+
+  app.innerHTML='<h2>All medicines</h2><p class="lead">Med Sense study medicines (grouped by form) plus live search across India\'s Common Drug Codes (C-DAC DISB: 93,905 brands, 10,303 generics, 3,283 substances). DISB results always credit C-DAC as the source.</p>'+
+  '<div class="search-top"><input id="mq" type="search" placeholder="Search Med Sense or Indian Drug Directory (e.g. paracetamol, dolo, amlodipine)" aria-label="Search medicines"></div>'+
   '<div id="form-jump" class="form-filters" style="margin-bottom:8px"></div>'+
+  '<div id="disb-meds" style="display:none;margin:0 0 18px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff)"></div>'+
   '<div id="g"></div>'+NOTE;
+  let disbTimer=null;
+  function renderDisb(d,term){
+    const box=document.getElementById("disb-meds");
+    if(!box)return;
+    if(!d){box.style.display="none";box.innerHTML="";return}
+    const brands=(d.brands&&d.brands.items)||[];
+    const generics=(d.generics&&d.generics.items)||[];
+    const substances=(d.substances&&d.substances.items)||[];
+    const total=((d.brands&&d.brands.total)||0)+((d.generics&&d.generics.total)||0)+((d.substances&&d.substances.total)||0);
+    if(!total){box.style.display="none";box.innerHTML="";return}
+    function chip(href,label,sub){
+      return '<a class="chip" style="text-decoration:none;display:inline-block" href="'+href+'" title="'+esc(sub||"")+'">'+esc(label)+'</a>';
+    }
+    let h='<h3 style="margin:0 0 6px;font-size:16px">🇮🇳 Indian Drug Directory (C-DAC DISB)</h3>'+
+      '<p class="lead" style="margin:0 0 10px">'+total+' match'+(total===1?"":"es")+' in India\'s Common Drug Codes. Source: Drug Information Service Bundle (DISB) by NRCeS, C-DAC Pune (CC BY 4.0).</p>';
+    if(substances.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Active substances</p><div class="tags">'+substances.map(s=>chip("drug-directory.html#substance/"+encodeURIComponent(s.id),s.name)).join("")+'</div>';
+    if(generics.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Generic medicines</p><div class="tags">'+generics.map(g=>chip("drug-directory.html#generic/"+encodeURIComponent(g.id),g.name,g.form||"")).join("")+'</div>';
+    if(brands.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Brands</p><div class="tags">'+brands.map(b=>chip("drug-directory.html#brand/"+encodeURIComponent(b.id),b.brand+" ("+b.manufacturer+")",b.medicine||"")).join("")+'</div>';
+    h+='<p style="margin:12px 0 0;font-size:13px"><a href="drug-directory.html?q='+encodeURIComponent(term)+'">See all results in the Indian Drug Directory →</a></p>';
+    box.innerHTML=h;
+    box.style.display="block";
+  }
+  async function fetchDisb(term){
+    if(!term||term.length<2){renderDisb(null);return}
+    try{
+      const r=await fetch(API_BASE+"/api/disb/search?q="+encodeURIComponent(term)+"&limit=12");
+      if(!r.ok){renderDisb(null);return}
+      renderDisb(await r.json(),term);
+    }catch(e){renderDisb(null)}
+  }
   const draw=(s)=>{
     const q=(s||"").toLowerCase();
     const groups={};
@@ -492,15 +523,19 @@ function meds(){
     document.getElementById("form-jump").innerHTML=present.map(b=>'<a class="chip" href="#sec-'+enc(b)+'" style="text-decoration:none">'+esc(b)+' <small>('+groups[b].length+')</small></a>').join("")+
       (q?'<button type="button" class="chip" id="clear-mq">Clear search</button>':'');
     if(!present.length){
-      document.getElementById("g").innerHTML='<div class="empty-state"><p><b>No match.</b> Try another name or clear search.</p></div>';
-      return;
+      document.getElementById("g").innerHTML=q
+        ? '<div class="empty-state"><p><b>No Med Sense match.</b> Check Indian Drug Directory results above, try another name, or clear search.</p></div>'
+        : '<div class="empty-state"><p><b>No match.</b> Try another name or clear search.</p></div>';
+    } else {
+      document.getElementById("g").innerHTML=present.map(b=>{
+        const items=groups[b].map(([n,m])=>'<a class="card" href="#m/'+enc(n)+'"><small>'+esc(m.form)+'</small><h3>'+esc(n)+'</h3><p>'+esc(m.purpose)+'</p></a>').join("");
+        return '<section class="form-section" id="sec-'+esc(b)+'"><h3>'+esc(b)+' <span>'+groups[b].length+' medicine'+(groups[b].length===1?"":"s")+'</span></h3><div class="grid">'+items+'</div></section>';
+      }).join("");
     }
-    document.getElementById("g").innerHTML=present.map(b=>{
-      const items=groups[b].map(([n,m])=>'<a class="card" href="#m/'+enc(n)+'"><small>'+esc(m.form)+'</small><h3>'+esc(n)+'</h3><p>'+esc(m.purpose)+'</p></a>').join("");
-      return '<section class="form-section" id="sec-'+esc(b)+'"><h3>'+esc(b)+' <span>'+groups[b].length+' medicine'+(groups[b].length===1?"":"s")+'</span></h3><div class="grid">'+items+'</div></section>';
-    }).join("");
     const clr=document.getElementById("clear-mq");
-    if(clr)clr.onclick=()=>{document.getElementById("mq").value="";draw("")};
+    if(clr)clr.onclick=()=>{document.getElementById("mq").value="";draw("");fetchDisb("")};
+    clearTimeout(disbTimer);
+    disbTimer=setTimeout(()=>fetchDisb(s||""),220);
   };
   draw("");
   document.getElementById("mq").oninput=e=>draw(e.target.value.trim());
@@ -530,9 +565,35 @@ function medicine(n){
   (m.warning?'<div class="box warn"><h3>Warning</h3><p>'+esc(m.warning)+'</p></div>':'')+
   (used.length?'<div class="box"><h3>Listed for these conditions</h3><div class="tags">'+used.map(u=>'<a href="#d/'+enc(u.name)+'">'+esc(u.name)+' <small style="opacity:.7">('+esc(u.cat)+')</small></a>').join("")+'</div></div>':'')+
   (m.library?libBox(m.library):'')+
+  '<div id="disb-detail"></div>'+
   seekCare(cautionCat,n)+
   sourceNote('medicine')+NOTE;
   favWire("m",n);wireShare();scrollTo(0,0);
+  // Live Indian Drug Directory matches for this medicine (source: C-DAC DISB)
+  (async function(){
+    const box=document.getElementById("disb-detail");
+    if(!box)return;
+    try{
+      const r=await fetch(API_BASE+"/api/disb/search?q="+encodeURIComponent(n)+"&limit=10");
+      if(!r.ok)return;
+      const d=await r.json();
+      const brands=(d.brands&&d.brands.items)||[];
+      const generics=(d.generics&&d.generics.items)||[];
+      const substances=(d.substances&&d.substances.items)||[];
+      const total=((d.brands&&d.brands.total)||0)+((d.generics&&d.generics.total)||0)+((d.substances&&d.substances.total)||0);
+      if(!total)return;
+      function chip(href,label,sub){
+        return '<a class="chip" style="text-decoration:none;display:inline-block" href="'+href+'" title="'+esc(sub||"")+'">'+esc(label)+'</a>';
+      }
+      let h='<div class="box"><h3>🇮🇳 Indian Drug Directory (C-DAC DISB)</h3>'+
+        '<p class="lead">'+total+' related entr'+(total===1?"y":"ies")+' in India\'s Common Drug Codes. Source: Drug Information Service Bundle (DISB) by NRCeS, C-DAC Pune (CC BY 4.0).</p>';
+      if(substances.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Active substances</p><div class="tags">'+substances.map(s=>chip("drug-directory.html#substance/"+encodeURIComponent(s.id),s.name)).join("")+'</div>';
+      if(generics.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Generic medicines</p><div class="tags">'+generics.map(g=>chip("drug-directory.html#generic/"+encodeURIComponent(g.id),g.name,g.form||"")).join("")+'</div>';
+      if(brands.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Brands</p><div class="tags">'+brands.map(b=>chip("drug-directory.html#brand/"+encodeURIComponent(b.id),b.brand+" ("+b.manufacturer+")",b.medicine||"")).join("")+'</div>';
+      h+='<p style="margin:12px 0 0;font-size:13px"><a href="drug-directory.html?q='+encodeURIComponent(n)+'">See all results in the Indian Drug Directory →</a></p></div>';
+      box.innerHTML=h;
+    }catch(e){}
+  })();
 }
 
 function saved(){
@@ -604,7 +665,7 @@ function about(){
 function changelog(){
   bar("home");
   app.innerHTML='<a class="back" href="#home">Back</a><h2>What\'s new</h2><div class="about-box changelog"><ul>'+
-  '<li><b>Nov 2026 — Indian Drug Directory:</b> 93,905 brands, 10,303 generics and 3,283 substances from C-DAC\'s DISB, searchable in the new directory, the search page and the checker</li>'+
+  '<li><b>Nov 2026 — Indian Drug Directory:</b> 93,905 brands, 10,303 generics and 3,283 substances from C-DAC\'s DISB, searchable in the directory, search page, checker, Medicine Study Library and the dashboard Medicines section (live search + detail cards; source always credited as C-DAC DISB)</li>'+
   '<li><b>Nov 2026 — Audience sections:</b> Child Care, Aged Care, Pregnancy and Veterinary with dedicated diseases and medicines</li>'+
   '<li><b>Search:</b> Everyday phrases (high bp, morning sickness, itchy dog…) map to topics</li>'+
   '<li><b>Safety:</b> Page-top disclaimer, when-to-seek-care boxes, pregnancy and vet caution banners</li>'+
