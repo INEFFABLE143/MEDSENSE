@@ -14,11 +14,14 @@ med-sense/
 ├── server.js            # Express app and API routes
 ├── external.js          # Live openFDA / RxNorm lookup (with cache and name aliases)
 ├── library.js           # Merges the Medicine Study Library into the checker's medicine data
+├── disb.js              # Indian Drug Directory: loads and searches the C-DAC DISB data (in memory)
 ├── package.json
 ├── .env.example         # Optional settings
 ├── scripts/
 │   ├── check-data.mjs          # Checks that the JSON data files agree with each other
 │   ├── export-library-csv.mjs  # Rebuilds medicine-library.csv from the JSON
+│   ├── build-disb-data.mjs     # Turns the DISB export into public/data/disb/*.json.gz
+│   ├── disb-export/Export.java # Dumps a DISB Lucene index to JSON lines (needs the DISB jar)
 │   └── suggest-rxnorm.mjs      # Suggests RxNorm IDs (needs internet; review by hand)
 └── public/
     ├── index.html            # Dashboard (diseases, medicines, ingredients, compare, saved)
@@ -26,6 +29,7 @@ med-sense/
     ├── search.html           # Search ALL medicines (own data + live FDA lookup)
     ├── scan.html             # Prescription scanner (typed text and PDF only)
     ├── medicine-library.html # Medicine Study Library (searchable cards + CSV download)
+    ├── drug-directory.html   # Indian Drug Directory (93,905 brands, 10,303 generics, 3,283 substances)
     ├── css/                  # brand.css, layout.css (sidebar menu + scrollbar), medicine-library.css
     ├── js/                   # theme.js, sidebar.js, suggest.js, fdacard.js, medicine-library.js
     ├── img/                  # logos and icon
@@ -57,6 +61,7 @@ OPENFDA_API_KEY=yourkey npm start
 |---------|--------------|
 | `npm start` | Starts the server. |
 | `npm run dev` | Starts the server with auto-restart (nodemon). |
+| `npm run build:disb -- <folder>` | Rebuilds `public/data/disb/` from the three exported `.jsonl` files (see below). |
 | `npm run check:data` | Checks the data files: every disease and ingredient points to a medicine that exists, every medicine has `actives`, library ids and names are unique, NLEM values are valid and RxCUIs are numbers. Exits with an error if something is wrong. Run it after editing any JSON file. |
 | `npm run export:csv` | Rebuilds `public/data/medicine-library.csv` from `medicine-library.json`. |
 | `npm run rxnorm:suggest` | Asks RxNav for RxNorm ID *suggestions* and writes `public/data/rxnorm-candidates.json`. Needs internet. Review every suggestion by hand. |
@@ -165,3 +170,36 @@ MIT (see `LICENSE`). Data from openFDA is public domain (CC0).
 - All 384 are in `medicine-library.json` (the Study Library) and are added to the checker when the server starts, so they are searchable there.
 - The NLEM document has no mechanisms of action. Those stay blank for the new entries until they are written and checked. The 41 starter entries keep their existing notes.
 - Entries flagged `formsNeedReview` were rebuilt from table cells that the gazette splits across pages. Check them against the printed page.
+
+## Indian Drug Directory (DISB)
+
+`drug-directory.html` and the `/api/disb/*` routes serve the **Drug Information Service Bundle v1.25** from C-DAC / NRCeS
+(Common Drug Codes for India): **3,283 substances, 10,303 generic medicines and 93,905 brands from 8,182 manufacturers**.
+Only values present in the DISB data are shown; empty fields are hidden.
+
+- Search page: brands, generics and substances, with detail pages (composition, indications, contraindications, interactions,
+  schedule, SNOMED CT / CAS / UNII ids, manufacturer, other brands of the same generic).
+- `search.html` and the medicine checker also show DISB matches when a medicine is not in your own data.
+- The data loads once at start-up (about 0.4 s and roughly 200 MB of memory).
+
+| Route | Returns |
+|-------|---------|
+| `GET /api/disb/stats` | Counts and source name |
+| `GET /api/disb/search?q=&type=all\|brand\|generic\|substance&limit=&offset=` | Matches, with totals for paging |
+| `GET /api/disb/search?mfr=<manufacturer id>` | Every brand of one manufacturer |
+| `GET /api/disb/suggest?q=` | Autocomplete names |
+| `GET /api/disb/brand/:id`, `/generic/:id`, `/substance/:id` | Full records (ids are SNOMED CT codes) |
+
+### Updating the DISB data
+
+1. Unzip the new DISB release; it contains the `substance`, `generic` and `medicine` index folders and the jar.
+2. Pull the Lucene jar out of the DISB jar (`BOOT-INF/lib/lucene-core-*.jar`), then for each index (Java 17+):
+   `java -cp lucene-core-9.12.1.jar scripts/disb-export/Export.java <index folder> <name>.jsonl`
+3. `npm run build:disb -- <folder holding the three .jsonl files>`
+
+### Licence and attribution
+
+DISB content (other than SNOMED CT) is CC BY 4.0, copyright C-DAC Pune; the DISB software is MIT-style "as is".
+It contains SNOMED CT International Release terms, governed by the SNOMED CT Affiliate License **extended to users within India**.
+Keep the attribution on the directory page and About page, and keep `public/data/disb/DISB-LICENSE.txt` with the data.
+C-DAC does not warrant the data to be complete or current.

@@ -54,7 +54,7 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
-  <div><h1>Search all medicines</h1><p class="subtitle">Your Med Sense database plus the live U.S. FDA drug-label database</p></div>
+  <div><h1>Search all medicines</h1><p class="subtitle">Your Med Sense database, India's drug directory (C-DAC) and the live U.S. FDA drug-label database</p></div>
   <a class="back" href="./">&larr; Dashboard</a>
 </header>
 <div class="main">
@@ -64,7 +64,7 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
   </form>
   <p class="hint">Tip: generic names work best online (paracetamol, ibuprofen, metformin). Indian-only brands may not be found in the FDA database.</p>
   <div id="out"></div>
-  <p class="note">Educational information only. It does not diagnose disease or prescribe medication. Online results come from U.S. FDA labels. Always check your pack label and ask a doctor or pharmacist.</p>
+  <p class="note">Educational information only. It does not diagnose disease or prescribe medication. Online results come from U.S. FDA labels; the Indian directory comes from C-DAC's DISB (CC BY 4.0). Always check your pack label and ask a doctor or pharmacist.</p>
 </div>
 <footer class="site-footer">
   <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
@@ -92,6 +92,16 @@ function libCard(l){
     '<div class="box"><h3>RxNorm ID</h3><p>'+esc(rx)+'</p></div></div>'+
     '<p class="hint">Source: Medicine Study Library'+(l.nlem2022Membership==="unverified"?' (study notes, not yet verified against official references)':'')+'. <a href="medicine-library.html">Open the library</a></p>';
 }
+function disbCard(x,term){
+  if(!x) return "";
+  function link(href,label,sub){return '<a class="chip" style="text-decoration:none;display:inline-block" href="'+href+'" title="'+esc(sub||"")+'">'+esc(label)+'</a>'}
+  var h='<h2>Indian drug directory</h2><p class="lead">From India\'s Common Drug Codes (C-DAC DISB): '+
+    [x.brands.total+" brand"+(x.brands.total===1?"":"s"),x.generics.total+" generic"+(x.generics.total===1?"":"s"),x.substances.total+" substance"+(x.substances.total===1?"":"s")].join(", ")+'.</p>';
+  if(x.substances.items.length) h+='<div class="box"><h3>Active substances</h3><div class="chips">'+x.substances.items.map(function(s){return link("drug-directory.html#substance/"+encodeURIComponent(s.id),s.name)}).join("")+'</div></div>';
+  if(x.generics.items.length) h+='<div class="box"><h3>Generic medicines</h3><div class="chips">'+x.generics.items.map(function(g){return link("drug-directory.html#generic/"+encodeURIComponent(g.id),g.name,g.form)}).join("")+'</div></div>';
+  if(x.brands.items.length) h+='<div class="box"><h3>Brands</h3><div class="chips">'+x.brands.items.map(function(b){return link("drug-directory.html#brand/"+encodeURIComponent(b.id),b.brand+" ("+b.manufacturer+")",b.medicine)}).join("")+'</div></div>';
+  return h+'<p class="hint"><a href="drug-directory.html?q='+encodeURIComponent(term)+'">See all results in the Indian Drug Directory</a></p>';
+}
 function chips(list){return '<div class="chips">'+list.map(function(n){return '<button type="button" class="chip" data-q="'+esc(n)+'">'+esc(n)+'</button>'}).join("")+'</div>'}
 async function search(term){
   term=term.trim(); if(term.length<2) return;
@@ -102,8 +112,9 @@ async function search(term){
     if(!r.ok) throw new Error(d.error||"Search failed");
     var h="", ext=d.external||{};
     if(d.local) h+=localCard(d.local)+libCard(d.library);
+    h+=disbCard(d.disb,term);
     if(ext.found) h+='<h2>U.S. FDA drug label</h2>'+window.renderFdaCard(ext);
-    if(!d.local && !ext.found){
+    if(!d.local && !ext.found && !d.disb){
       h+='<div class="box warn"><h3>No match found for "'+esc(term)+'"</h3><p>'+(ext.unavailable?'The online drug database could not be reached right now. Please try again later.':'Try the generic (ingredient) name, or check the spelling.')+'</p></div>';
       var sug=(d.localDidYouMean||[]).concat(ext.suggestions||[]).filter(function(n,i,a){return a.indexOf(n)===i});
       if(sug.length) h+='<h2>Did you mean?</h2>'+chips(sug);

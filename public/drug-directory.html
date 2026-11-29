@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#0a4d4e">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Med Sense - Indian Drug Directory</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="img/med-sense-icon.svg">
+<link rel="apple-touch-icon" href="img/med-sense-icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/brand.css">
+<link rel="stylesheet" href="css/layout.css">
+<script src="js/theme.js"></script>
+<script src="js/install.js"></script>
+<style>
+:root{--ink:#0a2e30;--pine:#0a4d4e;--teal:#0f8a82;--mint:#7ff0d0;--mist:#eaf6f3;--paper:#f6fbfa;--line:#d3e5e1;--muted:#587571;--amber:#f5a524;--amber-bg:#fff6e0;--font-display:"Bricolage Grotesque","Trebuchet MS",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif}
+[data-theme="dark"]{color-scheme:dark;--ink:#eaf6f4;--pine:#8fe3d4;--teal:#19a79d;--mist:#143332;--paper:#0f2322;--line:#2a4a46;--muted:#9ab8b3;--amber-bg:#33280e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;padding:28px 16px;font-family:var(--font-body);color:var(--ink);line-height:1.55;background:radial-gradient(900px 500px at 8% -10%,#c9f1e6 0%,transparent 60%),radial-gradient(800px 500px at 100% 0%,#dcdcff 0%,transparent 55%),#eef6f4}
+[data-theme="dark"] body{background:radial-gradient(900px 520px at 5% -10%,#0f4a43 0%,transparent 60%),#070f0f}
+input,button{font:inherit}
+.container{width:1100px;max-width:100%;margin:auto;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(10,77,78,.35)}
+[data-theme="dark"] .container{background:#0c1a19;border:1px solid #1f3d39}
+.hero{position:relative;display:flex;align-items:center;gap:22px;padding:40px 40px 44px;color:#fff;background:linear-gradient(120deg,#062a33 0%,#0a4d4e 55%,#0f8a82 100%)}
+.logo-img{flex:none;width:74px;height:74px;border-radius:22px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
+h1{font-family:var(--font-display);font-weight:800;font-size:40px;line-height:1.05;letter-spacing:-.02em}
+.subtitle{margin-top:8px;color:#c9ece6}
+.back{position:absolute;top:18px;right:22px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:8px 16px;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;background:rgba(255,255,255,.12)}
+.main{padding:30px 40px 36px}
+h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{flex:1;min-width:220px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;color:var(--ink);background:var(--paper)}
+.row button{padding:14px 26px;border:0;border-radius:14px;background:var(--teal);color:#fff;font-weight:700;cursor:pointer}
+.hint,.lead{color:var(--muted);font-size:14px;margin-top:8px}
+.box{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 20px;margin-top:12px}
+.box h3{font-family:var(--font-display);font-size:16px;color:var(--pine);margin-bottom:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 14px}
+.warn{background:var(--amber-bg);border-color:var(--amber)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:var(--paper);color:var(--pine);font-weight:600;font-size:14px;padding:6px 14px;border-radius:99px;cursor:pointer}
+.chip:hover{background:var(--pine);color:#fff}
+.badge{display:inline-block;background:var(--mist);color:var(--pine);font-weight:700;font-size:12px;padding:2px 10px;border-radius:99px}
+.note{font-size:13px;color:var(--muted);margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.theme-toggle{position:fixed;right:16px;bottom:16px;z-index:50;padding:10px 18px;border-radius:99px;border:1.5px solid rgba(127,240,208,.5);background:#0b6f69;color:#fff;font-size:14px;cursor:pointer}
+@media(max-width:700px){.hero{padding:32px 22px 40px}h1{font-size:30px}.main{padding:24px 20px}.logo-img{width:58px;height:58px}.back{position:static;margin-left:auto}}
+
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tab{border:1.5px solid var(--line);background:var(--paper);color:var(--pine);font-weight:700;font-size:14px;padding:6px 16px;border-radius:99px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff}
+[data-theme="dark"] .tab[aria-pressed="true"]{color:#07201f}
+.list{display:grid;gap:8px;margin-top:10px}
+.item{display:block;text-align:left;width:100%;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:10px 16px;color:var(--ink);text-decoration:none;cursor:pointer;font:inherit}
+.item:hover{border-color:var(--teal)}
+.item b{font-family:var(--font-display);color:var(--pine);font-size:16px}
+.item small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.more{margin-top:10px;border:1.5px solid var(--teal);background:transparent;color:var(--teal);font-weight:700;border-radius:99px;padding:8px 20px;cursor:pointer}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;font-size:14px;margin-top:6px}
+.kv dt{color:var(--muted);font-weight:700}.kv dd{margin:0;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+table.t{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.t th,table.t td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+table.t th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+a.lnk{color:var(--teal);font-weight:700;text-decoration:none;cursor:pointer}a.lnk:hover{text-decoration:underline}
+.crumb{display:inline-block;margin-bottom:6px}
+.src{font-size:12.5px}
+@media(max-width:700px){.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<script src="js/sidebar.js"></script>
+<div class="container">
+<header class="hero">
+  <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
+  <div><h1>Indian Drug Directory</h1><p class="subtitle" id="sub">Brands, generics and active substances from India's Common Drug Codes (C-DAC DISB)</p></div>
+  <a class="back" href="./">&larr; Dashboard</a>
+</header>
+<div class="main">
+  <form class="row" id="f" role="search">
+    <input id="q" type="search" placeholder="Brand, generic or ingredient (e.g. Dolo, amoxicillin, torasemide)" aria-label="Search the Indian drug directory" autocomplete="off" list="sg" required minlength="2">
+    <datalist id="sg"></datalist>
+    <button type="submit">Search</button>
+  </form>
+  <div class="tabs" id="tabs" role="group" aria-label="What to search">
+    <button type="button" class="tab" data-t="all" aria-pressed="true">All</button>
+    <button type="button" class="tab" data-t="brand" aria-pressed="false">Brands</button>
+    <button type="button" class="tab" data-t="generic" aria-pressed="false">Generics</button>
+    <button type="button" class="tab" data-t="substance" aria-pressed="false">Substances</button>
+  </div>
+  <div id="out"></div>
+  <p class="note src" id="src">Source: Drug Information Service Bundle (DISB) v1.25 by the National Resource Centre for EHR Standards (NRCeS), C-DAC Pune. Content (other than SNOMED CT) is licensed CC BY 4.0. Contains SNOMED CT International Release terms and identifiers, used under the SNOMED CT Affiliate License for use within India. Brand names belong to their owners. C-DAC does not warrant that the data is complete or current.</p>
+  <p class="note">Educational information only. It does not diagnose disease or prescribe medication. A brand's presence here is not a recommendation or proof of a valid licence. Always check your pack label and ask a doctor or pharmacist.</p>
+</div>
+<footer class="site-footer">
+  <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
+  <img class="brand-logo is-dark" src="img/med-sense-logo-dark.svg" alt="" aria-hidden="true" width="168" height="46">
+  <small>Educational information only. Not a substitute for advice from a doctor or pharmacist.</small>
+</footer>
+</div>
+<script src="js/drug-directory.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

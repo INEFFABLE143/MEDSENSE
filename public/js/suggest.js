@@ -43,6 +43,17 @@
       html += '<div class="warning">The online drug database could not be reached right now. Please try again later.</div>';
     }
 
+    var dz = data.disb;
+    if (dz) {
+      var a = function (href, label) { return '<a class="chip" style="text-decoration:none;display:inline-block" href="' + href + '">' + esc(label) + "</a>"; };
+      html += '<h2 class="section-title">🇮🇳 Found in the Indian Drug Directory</h2>' +
+        '<p class="hint" style="margin-bottom:8px">Not in the Med Sense checker yet, but listed in India\'s Common Drug Codes (C-DAC DISB). Open one for its composition, indications, contraindications and interactions.</p><div class="chip-row">' +
+        dz.substances.items.map(function (x) { return a("drug-directory.html#substance/" + encodeURIComponent(x.id), x.name); }).join("") +
+        dz.generics.items.map(function (x) { return a("drug-directory.html#generic/" + encodeURIComponent(x.id), x.name); }).join("") +
+        dz.brands.items.map(function (x) { return a("drug-directory.html#brand/" + encodeURIComponent(x.id), x.brand + " (" + x.manufacturer + ")"); }).join("") +
+        "</div>";
+    }
+
     if (dym.length) {
       html += '<h2 class="section-title">🤔 Did you mean?</h2><div class="chip-row">' +
         dym.map(function (n) { return medicineChip(n); }).join("") + "</div>";

@@ -1,0 +1,11 @@
+{
+  "name": "Drug Information Service Bundle (DISB) v1.25 - Common Drug Codes for India",
+  "publisher": "National Resource Centre for EHR Standards (NRCeS), C-DAC Pune",
+  "counts": {
+    "substances": 3283,
+    "generics": 10303,
+    "brands": 93905,
+    "manufacturers": 8182
+  },
+  "builtOn": "2026-11-29"
+}

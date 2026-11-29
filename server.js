@@ -6,6 +6,7 @@ const diseases = require("./public/data/diseases.json");
 const medicines = require("./public/data/medicines.json");
 const ingredients = require("./public/data/ingredients.json");
 const external = require("./external");
+const DISB = require("./disb"); // India's Drug Information Service Bundle (C-DAC): brands, generics, substances
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -218,6 +219,7 @@ app.get("/api/lookup", async (req, res) => {
     library: key ? LIBRARY.byKey[key] || null : null,
     localDidYouMean: local ? [] : closestMedicineNames(q),
     external: ext,
+    disb: DISB.lookup(q),
   });
 });
 
@@ -297,6 +299,7 @@ app.post("/api/check", async (req, res) => {
       error: `"${medicine}" is not currently in the medicine database.`,
       field: "medicine",
       external: await external.lookup(medicine),
+      disb: DISB.lookup(medicine),
       disease: {
         name: diseaseKey,
         category: dd.category,
@@ -331,6 +334,7 @@ app.post("/api/check", async (req, res) => {
     listedMedicines,
     selectedMedicine: { name: medicineKey, ...medicineData },
     library: LIBRARY.byKey[medicineKey] || null,
+    disb: DISB.lookup(medicine),
     disclaimer:
       "Educational information only. This does not diagnose disease or prescribe medication. Always check the exact package label and consult a doctor or pharmacist.",
   });
@@ -506,6 +510,46 @@ app.post("/api/scan-text", (req, res) => {
 // GET /api/alternatives/:name  (used when the user corrects a scanned name)
 app.get("/api/alternatives/:name", (req, res) => {
   res.json(describeMatch(matchMedicine(req.params.name, "")));
+});
+
+/* ============================================================
+   INDIAN DRUG DIRECTORY (DISB by C-DAC / NRCeS)
+   Substances, generics and branded medicines from the Common Drug
+   Codes for India. Read-only; every value comes from the DISB data.
+============================================================ */
+
+const disbOff = (req, res, next) =>
+  DISB.isReady() ? next() : res.status(503).json({ error: "The Indian drug directory data is not installed. Run: node scripts/build-disb-data.mjs <folder>" });
+
+app.get("/api/disb/stats", (req, res) => res.json(DISB.stats()));
+
+app.get("/api/disb/search", disbOff, (req, res) => {
+  const q = String(req.query.q || "").trim();
+  const type = ["all", "brand", "generic", "substance"].includes(req.query.type) ? req.query.type : "all";
+  let mfr;
+  if (req.query.mfr) {
+    mfr = DISB.manufacturerIndexOf(req.query.mfr);
+    if (mfr < 0) return res.status(404).json({ error: "Manufacturer not found" });
+  }
+  if (q.length < 2 && mfr === undefined) return res.status(400).json({ error: "Type at least 2 characters." });
+  res.json(DISB.search(q, { type: mfr === undefined ? type : "brand", limit: req.query.limit, offset: req.query.offset, mfr }));
+});
+
+app.get("/api/disb/suggest", disbOff, (req, res) => res.json(DISB.suggest(String(req.query.q || ""), 8)));
+
+app.get("/api/disb/brand/:id", disbOff, (req, res) => {
+  const r = DISB.brand(req.params.id);
+  r ? res.json(r) : res.status(404).json({ error: "Brand not found" });
+});
+
+app.get("/api/disb/generic/:id", disbOff, (req, res) => {
+  const r = DISB.generic(req.params.id, { offset: req.query.offset, limit: req.query.limit });
+  r ? res.json(r) : res.status(404).json({ error: "Generic medicine not found" });
+});
+
+app.get("/api/disb/substance/:id", disbOff, (req, res) => {
+  const r = DISB.substance(req.params.id);
+  r ? res.json(r) : res.status(404).json({ error: "Substance not found" });
 });
 
 // Fallback to the SPA for any non-API route

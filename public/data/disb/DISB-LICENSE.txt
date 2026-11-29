@@ -1,0 +1,20 @@
+Copyright (c) 2019, Centre for Development of Advanced Computing (C-DAC), Pune
+All rights reserved.
+
+Drug Information Service Bundle (the "DISB") is a combination of software (the "Software") and information content (the "Content") that provides additional information regarding Drugs codified in Common Drug Codes for India (released separately).
+
+The DISB contains some SNOMED CT codes (identifiers) and Terms from its International Release. The usage of SNOMED CT International Release content is governed by relevant clauses of SNOMED CT Affiliate License extended to the user of this package within India.
+
+SNOMED CT® was originally created by the College of American Pathologists.  "SNOMED" and "SNOMED CT" are registered trademarks of International Health Terminology Standards Development Organization, trading as SNOMED International.
+
+The use of the Content (other than those from SNOMED CT International Release) is granted under "Creative Commons Attribution 4.0 International Public License". You can review the license at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+The Brand names and any trade names are copyright of their respective owners.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this Software and associated documentation files, to deal in the Software without restriction, including without limitation the rights to use, copy, merge, distribute, sub-license, and to permit persons to whom the Software is furnished to do so within India, subject to the following conditions:
+
+The above copyright notices and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+C-DAC DOES NOT WARRANT THE ACCURACY, COMPLETENESS, OR ADEQUACY OF CONTENT/INFORMATION PROVIDED BY THE SOFTWARE. THE INFORMATION PROVIDED IS INTENDED BUT NOT PROMISED OR GUARANTEED TO BE CURRENT, COMPLETE AND UP-TO-DATE. SOFTWARE ALONG WITH THE DATA ARE SUBJECT TO CHANGE WITHOUT ANY NOTICE FROM C-DAC.

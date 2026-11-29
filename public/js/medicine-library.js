@@ -13,6 +13,12 @@ function el(tag, className, text) {
   return node;
 }
 
+function esc(t) {
+  return String(t == null ? "" : t)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
 async function startLibrary() {
   const response = await fetch("/data/medicine-library.json");
   if (!response.ok) {
@@ -50,9 +56,76 @@ async function startLibrary() {
   const status = document.createElement("p");
   status.setAttribute("role", "status");
 
+  const disbPanel = el("div", "medicine-library__disb");
+  disbPanel.style.cssText = "display:none;margin:12px 0 20px;padding:16px 18px;border:1.5px solid var(--line,#c5d4d4);border-radius:12px;background:var(--card,#fff)";
+  disbPanel.setAttribute("aria-live", "polite");
+
   const list = el("div", "medicine-library__grid");
 
-  root.replaceChildren(notice, filters, status, list);
+  root.replaceChildren(notice, filters, disbPanel, status, list);
+
+  let disbTimer = null;
+
+  async function fetchDisb(term) {
+    if (!term || term.length < 2) {
+      disbPanel.style.display = "none";
+      disbPanel.replaceChildren();
+      return;
+    }
+    try {
+      const r = await fetch("/api/disb/search?q=" + encodeURIComponent(term) + "&limit=8");
+      if (!r.ok) {
+        disbPanel.style.display = "none";
+        return;
+      }
+      const d = await r.json();
+      const brands = (d.brands && d.brands.items) || [];
+      const generics = (d.generics && d.generics.items) || [];
+      const substances = (d.substances && d.substances.items) || [];
+      const total =
+        ((d.brands && d.brands.total) || 0) +
+        ((d.generics && d.generics.total) || 0) +
+        ((d.substances && d.substances.total) || 0);
+      if (!total) {
+        disbPanel.style.display = "none";
+        disbPanel.replaceChildren();
+        return;
+      }
+
+      const title = el("h3", "", "🇮🇳 Also in the Indian Drug Directory (C-DAC DISB)");
+      title.style.cssText = "margin:0 0 6px;font-size:16px";
+      const lead = el("p", "", total + " match" + (total === 1 ? "" : "es") + " in India's Common Drug Codes. Open one for composition, indications, contraindications and interactions.");
+      lead.style.cssText = "margin:0 0 10px;font-size:13px;opacity:.85";
+
+      const chips = el("div", "");
+      chips.style.cssText = "display:flex;flex-wrap:wrap;gap:8px";
+
+      function chip(href, label, sub) {
+        const a = document.createElement("a");
+        a.href = href;
+        a.textContent = label;
+        a.title = sub || "";
+        a.style.cssText = "text-decoration:none;display:inline-block;padding:6px 12px;border:1.5px solid var(--line,#c5d4d4);border-radius:99px;font-size:13px;font-weight:600;color:var(--pine,#0a4d4e);background:#fff";
+        return a;
+      }
+
+      substances.forEach((s) => chips.append(chip("drug-directory.html#substance/" + encodeURIComponent(s.id), s.name)));
+      generics.forEach((g) => chips.append(chip("drug-directory.html#generic/" + encodeURIComponent(g.id), g.name, g.form || "")));
+      brands.forEach((b) => chips.append(chip("drug-directory.html#brand/" + encodeURIComponent(b.id), b.brand + " (" + b.manufacturer + ")", b.medicine || "")));
+
+      const more = document.createElement("p");
+      more.style.cssText = "margin:12px 0 0;font-size:13px";
+      const moreLink = document.createElement("a");
+      moreLink.href = "drug-directory.html?q=" + encodeURIComponent(term);
+      moreLink.textContent = "See all results in the Indian Drug Directory →";
+      more.append(moreLink);
+
+      disbPanel.replaceChildren(title, lead, chips, more);
+      disbPanel.style.display = "block";
+    } catch (e) {
+      disbPanel.style.display = "none";
+    }
+  }
 
   function render() {
     const term = search.value.trim().toLowerCase();
@@ -120,11 +193,25 @@ async function startLibrary() {
         el("p", "", `NLEM 2022 membership: ${medicine.nlem2022Membership ?? "unverified"}`),
         el("p", "", `RxNorm: ${medicine.rxnorm?.status ?? "not reviewed"}`),
       );
+
+      const disbLink = document.createElement("p");
+      disbLink.style.cssText = "margin-top:8px;font-size:13px";
+      const a = document.createElement("a");
+      a.href = "drug-directory.html?q=" + encodeURIComponent(medicine.genericName);
+      a.textContent = "🇮🇳 Search in Indian Drug Directory";
+      disbLink.append(a);
+      card.append(disbLink);
+
       const src = el("p", "medicine-library__source", "Educational study note · Med Sense library · Last reviewed Nov 2026");
       src.style.cssText = "font-size:12px;color:var(--muted);margin-top:8px;padding-top:6px;border-top:1px dashed var(--line)";
       card.append(src);
       list.append(card);
     }
+
+    // Live DISB matches for the current search term
+    clearTimeout(disbTimer);
+    const q = search.value.trim();
+    disbTimer = setTimeout(() => fetchDisb(q), 220);
   }
 
   search.addEventListener("input", render);

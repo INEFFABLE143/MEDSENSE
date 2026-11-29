@@ -803,6 +803,29 @@ async function loadLists(){
 
 loadLists();
 
+/* Brand and ingredient names from the Indian Drug Directory, added to the medicine suggestions as you type */
+(function(){
+    const input = document.getElementById("medicine");
+    const list = document.getElementById("medicineList");
+    if(!input || !list) return;
+    let timer;
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        const v = input.value.trim();
+        if(v.length < 2) return;
+        timer = setTimeout(async () => {
+            try{
+                const r = await fetch(`${API_BASE}/api/disb/suggest?q=${encodeURIComponent(v)}`);
+                if(!r.ok) return;
+                const names = (await r.json()).map(x => x.name);
+                const have = new Set(Array.from(list.options).map(o => o.value.toLowerCase()));
+                names.filter(n => !have.has(n.toLowerCase()))
+                     .forEach(n => { const o = document.createElement("option"); o.value = n; list.appendChild(o); });
+            }catch(e){}
+        }, 180);
+    });
+})();
+
 (function prefill(){
     const p = new URLSearchParams(location.search);
     const d = p.get("disease"), m = p.get("medicine");
@@ -941,6 +964,31 @@ function renderResult(data, age){
             <p style="padding:0 24px 6px;font-size:13px;opacity:.8">Source: Medicine Study Library${lib.nlem2022Membership === "unverified" ? " (study notes, not yet verified against official references)." : "."}</p>
             <p style="padding:0 24px 18px"><a href="medicine-library.html">Open the Medicine Study Library</a></p>
         </div>` : "";
+    const dz = data.disb;
+    let disbHtml = "";
+    if (dz) {
+        const chip = (href, label) => `<a class="chip" style="text-decoration:none;display:inline-block;margin:4px 6px 4px 0;padding:6px 12px;border:1.5px solid var(--line,#c5d4d4);border-radius:99px;font-size:13px;font-weight:600;color:var(--pine,#0a4d4e)" href="${href}">${escapeHTML(label)}</a>`;
+        const parts = [];
+        if (dz.substances && dz.substances.items && dz.substances.items.length) {
+            parts.push(`<div class="detail"><strong>🧪 Active substances</strong><div style="margin-top:6px">${dz.substances.items.map(s => chip("drug-directory.html#substance/" + encodeURIComponent(s.id), s.name)).join("")}</div></div>`);
+        }
+        if (dz.generics && dz.generics.items && dz.generics.items.length) {
+            parts.push(`<div class="detail"><strong>💊 Generic medicines</strong><div style="margin-top:6px">${dz.generics.items.map(g => chip("drug-directory.html#generic/" + encodeURIComponent(g.id), g.name)).join("")}</div></div>`);
+        }
+        if (dz.brands && dz.brands.items && dz.brands.items.length) {
+            parts.push(`<div class="detail"><strong>🏷️ Brands</strong><div style="margin-top:6px">${dz.brands.items.map(b => chip("drug-directory.html#brand/" + encodeURIComponent(b.id), b.brand + " (" + b.manufacturer + ")")).join("")}</div></div>`);
+        }
+        const totals = [dz.brands && dz.brands.total ? dz.brands.total + " brand" + (dz.brands.total === 1 ? "" : "s") : null,
+            dz.generics && dz.generics.total ? dz.generics.total + " generic" + (dz.generics.total === 1 ? "" : "s") : null,
+            dz.substances && dz.substances.total ? dz.substances.total + " substance" + (dz.substances.total === 1 ? "" : "s") : null].filter(Boolean).join(", ");
+        disbHtml = `
+        <h2 class="section-title">🇮🇳 Indian Drug Directory (C-DAC DISB)</h2>
+        <div class="medicine-result">
+            <p style="padding:16px 24px 8px;font-size:14px;opacity:.9">Matches in India's Common Drug Codes${totals ? ": " + escapeHTML(totals) : ""}.</p>
+            <div class="detail-grid">${parts.join("")}</div>
+            <p style="padding:0 24px 18px"><a href="drug-directory.html?q=${encodeURIComponent(medicine.name)}">See all results in the Indian Drug Directory</a></p>
+        </div>`;
+    }
     const ageHtml = ageNote ? `<div class="warning"><b>👤 Age note:</b> ${escapeHTML(ageNote)}</div>` : "";
 
     result.innerHTML = `
@@ -1013,6 +1061,8 @@ function renderResult(data, age){
         </div>
 
         ${libraryHtml}
+
+        ${disbHtml}
 
         <div class="warning">
             <b>⚠️ Dosage / Tablet Strength Notice</b>
