@@ -203,6 +203,54 @@ label{
     color:var(--pine);
 }
 
+.health-box{
+    grid-column:1/-1;
+    margin-bottom:8px;
+    padding:16px 18px;
+    border:1.5px solid var(--line);
+    border-radius:16px;
+    background:var(--mist);
+}
+.health-box .health-title{
+    font-weight:800;
+    font-size:15px;
+    color:var(--pine);
+    margin:0 0 6px;
+}
+.health-hint{
+    font-size:13px;
+    color:var(--muted);
+    margin:0 0 12px;
+    line-height:1.45;
+}
+.health-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:8px 14px;
+}
+.health-item{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+    cursor:pointer;
+    line-height:1.35;
+    margin-bottom:0;
+}
+.health-item input{
+    width:auto;
+    margin-top:2px;
+    accent-color:var(--teal);
+    flex:none;
+    padding:0;
+}
+.health-extra{margin-top:12px}
+.health-extra input,
+.health-extra textarea{margin-top:4px}
+[data-theme="dark"] .health-box{background:#12302e;border-color:#27443f}
+
 input,
 textarea{
     width:100%;
@@ -702,6 +750,37 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 
 </div>
 
+<div class="health-box" id="healthProfile">
+    <div class="health-title">🩺 General health profile (for your report)</div>
+    <p class="health-hint">Tick anything that applies. These points are added to the printable report for your doctor — they are not used to diagnose or prescribe. Leave blank if you prefer not to say.</p>
+    <div class="health-grid">
+        <label class="health-item"><input type="checkbox" name="hp" value="high_bp"> High blood pressure / heart problems</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="diabetes"> Diabetes</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="kidney"> Kidney problems</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="liver"> Liver problems</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="asthma"> Asthma / breathing problems</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="thyroid"> Thyroid problems</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="ulcer"> Stomach ulcer / past GI bleeding</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="seizure"> Seizure / epilepsy</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="allergies"> Known drug or food allergies</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="pregnant"> Pregnant or trying to conceive</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="breastfeeding"> Breastfeeding</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="other_meds"> Taking other medicines or supplements</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="alcohol"> Regular alcohol use</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="surgery"> Recent or upcoming surgery</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="immune"> Weakened immune system</label>
+        <label class="health-item"><input type="checkbox" name="hp" value="glaucoma"> Glaucoma / eye pressure issues</label>
+    </div>
+    <div class="health-extra">
+        <label for="allergyDetail">Allergy details (if any)</label>
+        <input type="text" id="allergyDetail" placeholder="e.g. penicillin, aspirin, peanuts…">
+        <label for="otherMedsDetail" style="margin-top:10px">Other medicines / supplements (if any)</label>
+        <textarea id="otherMedsDetail" rows="2" placeholder="List names if you know them"></textarea>
+        <label for="healthNotes" style="margin-top:10px">Anything else your doctor should know</label>
+        <textarea id="healthNotes" rows="2" placeholder="Optional free text for the printed report"></textarea>
+    </div>
+</div>
+
 </div>
 
 
@@ -839,12 +918,68 @@ loadLists();
    CHECK INFORMATION (calls backend API)
 ===================================================== */
 
+const HEALTH_LABELS = {
+    high_bp: "High blood pressure / heart problems",
+    diabetes: "Diabetes",
+    kidney: "Kidney problems",
+    liver: "Liver problems",
+    asthma: "Asthma / breathing problems",
+    thyroid: "Thyroid problems",
+    ulcer: "Stomach ulcer / past GI bleeding",
+    seizure: "Seizure / epilepsy",
+    allergies: "Known drug or food allergies",
+    pregnant: "Pregnant or trying to conceive",
+    breastfeeding: "Breastfeeding",
+    other_meds: "Taking other medicines or supplements",
+    alcohol: "Regular alcohol use",
+    surgery: "Recent or upcoming surgery",
+    immune: "Weakened immune system",
+    glaucoma: "Glaucoma / eye pressure issues"
+};
+
+function collectHealthProfile(){
+    const flags = Array.from(document.querySelectorAll('input[name="hp"]:checked')).map(x => x.value);
+    return {
+        flags,
+        labels: flags.map(f => HEALTH_LABELS[f] || f),
+        allergyDetail: (document.getElementById("allergyDetail")?.value || "").trim(),
+        otherMedsDetail: (document.getElementById("otherMedsDetail")?.value || "").trim(),
+        notes: (document.getElementById("healthNotes")?.value || "").trim()
+    };
+}
+
+function healthTalkingPoints(health, age){
+    const tips = [];
+    const f = new Set(health.flags || []);
+    const a = Number(age);
+    if (a < 12) tips.push("This is for a child — confirm dose and product with a paediatrician or pharmacist.");
+    if (a >= 65) tips.push("Older adult — ask about kidney/liver dosing and medicine review.");
+    if (f.has("pregnant")) tips.push("Pregnancy — confirm every medicine with your obstetrician or midwife before use.");
+    if (f.has("breastfeeding")) tips.push("Breastfeeding — ask whether this medicine passes into milk and if timing feeds helps.");
+    if (f.has("high_bp")) tips.push("Heart / blood pressure — ask about effects on BP and interactions with heart medicines.");
+    if (f.has("diabetes")) tips.push("Diabetes — ask whether this affects blood sugar or diabetes medicines.");
+    if (f.has("kidney")) tips.push("Kidney problems — many medicines need dose changes; ask if this one is suitable.");
+    if (f.has("liver")) tips.push("Liver problems — ask if this medicine is processed by the liver and is safe for you.");
+    if (f.has("asthma")) tips.push("Breathing problems — mention any inhalers and ask about interactions.");
+    if (f.has("allergies") || health.allergyDetail) tips.push("Allergies — show the allergy list and ask if this medicine is related.");
+    if (f.has("other_meds") || health.otherMedsDetail) tips.push("Other medicines/supplements — take a full list so interactions can be checked.");
+    if (f.has("ulcer")) tips.push("Past ulcer / GI bleeding — ask if this medicine increases bleeding risk.");
+    if (f.has("alcohol")) tips.push("Alcohol use — ask about liver risk and whether to avoid alcohol with this medicine.");
+    if (f.has("surgery")) tips.push("Surgery — ask when to stop or restart this medicine around the procedure.");
+    if (f.has("immune")) tips.push("Weakened immunity — ask if infection risk or vaccine timing matters.");
+    if (f.has("seizure")) tips.push("Seizure history — ask about interactions with anti-seizure medicines.");
+    if (f.has("glaucoma")) tips.push("Glaucoma — some medicines affect eye pressure; ask if this is relevant.");
+    if (!tips.length) tips.push("Ask whether this medicine is suitable for your age, other conditions and other medicines.");
+    return tips;
+}
+
 async function checkInfo(){
 
     const diseaseInput = document.getElementById("disease").value;
     const medicineInput = document.getElementById("medicine").value;
     const symptoms = document.getElementById("symptoms").value;
     const age = document.getElementById("age").value;
+    const health = collectHealthProfile();
 
     const result = document.getElementById("result");
     const btn = document.getElementById("checkBtn");
@@ -878,7 +1013,7 @@ async function checkInfo(){
 
         }
 
-        renderResult(data, age);
+        renderResult(data, age, health);
 
     }catch(err){
 
@@ -910,9 +1045,11 @@ async function checkInfo(){
    RENDER RESULT
 ===================================================== */
 
-function renderResult(data, age){
+function renderResult(data, age, health){
 
     const result = document.getElementById("result");
+    health = health || collectHealthProfile();
+    const healthTips = healthTalkingPoints(health, age);
 
     const status = data.matched
         ? `<p class="good">✅ This medicine is listed in the Med Sense database for this condition.</p>`
@@ -1012,6 +1149,10 @@ function renderResult(data, age){
             <tr><td>Category</td><td>${escapeHTML(data.disease.category)}</td></tr>
             <tr><td>Common Symptoms</td><td>${escapeHTML(data.disease.commonSymptoms)}</td></tr>
             <tr><td>Patient Entered Symptoms</td><td>${data.patient.symptoms ? escapeHTML(data.patient.symptoms) : "No additional symptoms entered."}</td></tr>
+            <tr><td>Health profile</td><td>${health.labels && health.labels.length ? escapeHTML(health.labels.join("; ")) : "None selected"}</td></tr>
+            ${health.allergyDetail ? `<tr><td>Allergy details</td><td>${escapeHTML(health.allergyDetail)}</td></tr>` : ""}
+            ${health.otherMedsDetail ? `<tr><td>Other medicines / supplements</td><td>${escapeHTML(health.otherMedsDetail)}</td></tr>` : ""}
+            ${health.notes ? `<tr><td>Other notes for the doctor</td><td>${escapeHTML(health.notes)}</td></tr>` : ""}
         </table>
 
         <h2 class="section-title">💊 Medicines / Tablets Commonly Listed</h2>
@@ -1077,9 +1218,24 @@ function renderResult(data, age){
     `;
 
 
-    const qs = ["Is this medicine suitable for my age and any other health conditions I have?","Can I take it together with the other medicines or supplements I use?","What strength, how often and for how long should I take it?","Which symptoms mean I should come back or seek urgent care?"];
-    result.insertAdjacentHTML("afterbegin", `<div class="print-only printhead"><img class="print-logo" src="img/med-sense-logo.svg" alt="Med Sense"><b style="font-size:20px">Med Sense · Medicine information report</b><br>Date: ${new Date().toLocaleDateString()} &nbsp; Name: ____________________<br><small>Educational information only. Prepared to discuss with a doctor or pharmacist.</small></div>`);
-    result.insertAdjacentHTML("beforeend", `<h2 class="section-title">📝 Questions to ask your doctor</h2><div class="medicine-result" style="padding:18px 24px"><ul style="padding-left:20px;line-height:1.9">${qs.map(x => `<li>${x}</li>`).join("")}</ul><div class="print-only notes"><b>Notes</b><i></i><i></i><i></i><i></i></div></div><div class="no-print" style="margin-top:18px"><button type="button" onclick="window.print()">🖨️ Print / Save as PDF report for my doctor</button></div>`);
+    const qsBase = [
+        "Is this medicine suitable for my age and the health points listed above?",
+        "Can I take it together with the other medicines or supplements I use?",
+        "What strength, how often and for how long should I take it?",
+        "Which symptoms mean I should come back or seek urgent care?"
+    ];
+    const qs = qsBase.concat(healthTips.filter((t, i, a) => a.indexOf(t) === i));
+    const healthPrint = `
+        <h2 class="section-title">🩺 Health profile (patient-reported)</h2>
+        <div class="medicine-result" style="padding:18px 24px">
+            <p><b>Ticked items:</b> ${health.labels && health.labels.length ? escapeHTML(health.labels.join("; ")) : "None selected"}</p>
+            ${health.allergyDetail ? `<p><b>Allergy details:</b> ${escapeHTML(health.allergyDetail)}</p>` : ""}
+            ${health.otherMedsDetail ? `<p><b>Other medicines / supplements:</b> ${escapeHTML(health.otherMedsDetail)}</p>` : ""}
+            ${health.notes ? `<p><b>Other notes:</b> ${escapeHTML(health.notes)}</p>` : ""}
+            <p style="font-size:13px;opacity:.85;margin-top:10px">Patient-reported for discussion only. Not verified by Med Sense. Educational information only — not a diagnosis or prescription.</p>
+        </div>`;
+    result.insertAdjacentHTML("afterbegin", `<div class="print-only printhead"><img class="print-logo" src="img/med-sense-logo.svg" alt="Med Sense"><b style="font-size:20px">Med Sense · Medicine information report</b><br>Date: ${new Date().toLocaleDateString()} &nbsp; Name: ____________________ &nbsp; Age: ${escapeHTML(String(age))} years<br><small>Educational information only. Prepared to discuss with a doctor or pharmacist. Health ticks below are patient-reported.</small></div>`);
+    result.insertAdjacentHTML("beforeend", healthPrint + `<h2 class="section-title">📝 Points to discuss with your doctor</h2><div class="medicine-result" style="padding:18px 24px"><ul style="padding-left:20px;line-height:1.9">${qs.map(x => `<li>${escapeHTML(x)}</li>`).join("")}</ul><div class="print-only notes"><b>Doctor / pharmacist notes</b><i></i><i></i><i></i><i></i><i></i></div></div><div class="no-print" style="margin-top:18px"><button type="button" onclick="window.print()">🖨️ Print / Save as PDF report for my doctor</button></div>`);
 }
 
 </script>
