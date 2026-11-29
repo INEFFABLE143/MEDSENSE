@@ -45,9 +45,12 @@ nav a.out{margin-left:auto;border:1.5px solid var(--teal)}
 h2{font-family:var(--font-display);font-size:26px;color:var(--pine);margin:0 0 6px}
 h3{font-family:var(--font-display);font-size:19px;color:var(--pine)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
+.stats.stats-4{grid-template-columns:repeat(4,1fr)}
 .stat{background:var(--mist);border-radius:18px;padding:16px 20px}
 .stat b{display:block;font-family:var(--font-display);font-size:34px;color:var(--teal)}
 .stat span{color:var(--muted);font-weight:600;font-size:14px}
+.coverage-box{border:1.5px solid var(--teal)!important;background:linear-gradient(135deg,var(--mist),#fff)!important}
+@media(max-width:900px){.stats.stats-4{grid-template-columns:repeat(2,1fr)}}
 input{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;color:var(--ink);background:var(--paper)}
 input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,130,.35);border-color:var(--teal)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
@@ -258,12 +261,12 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 <footer class="site-footer">
   <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
   <img class="brand-logo is-dark" src="img/med-sense-logo-dark.svg" alt="" aria-hidden="true" width="168" height="46">
-  <small>Educational information only. Not a substitute for advice from a doctor or pharmacist.</small>
+  <small>Educational information only. Not a substitute for advice from a doctor or pharmacist. Coverage: Med Sense study data + Indian Drug Directory (C-DAC DISB: 93,905 brands · 10,303 generics · 3,283 substances · 8,182 manufacturers).</small>
 </footer>
 </div>
 <script>
 const API_BASE="";
-let D={},M={},cat="All",q="";
+let D={},M={},IG={},cat="All",q="";
 let F={d:[],m:[]};try{const x=JSON.parse(localStorage.getItem("medsense-favs"));if(x&&Array.isArray(x.d)&&Array.isArray(x.m))F=x}catch(e){}
 const isF=(t,n)=>F[t].includes(n);
 function togF(t,n){F[t]=isF(t,n)?F[t].filter(x=>x!==n):[...F[t],n];try{localStorage.setItem("medsense-favs",JSON.stringify(F))}catch(e){}}
@@ -410,19 +413,23 @@ function home(){
     {id:"Veterinary",title:"Animals / Vet",desc:"Fleas, worms, diarrhoea and pet care",icon:"🐾"}
   ];
   const DISCLAIMER='<div class="disclaimer-top" role="note"><strong>Educational information only.</strong> Med Sense does not diagnose disease, prescribe medication, or replace advice from a qualified doctor or pharmacist. Always read the product label and follow professional guidance — especially for children, older adults, pregnancy, and animals. If symptoms are severe or you are unsure, seek care promptly.</div>';
-  const COVERAGE='<div class="box coverage-box" style="margin:0 0 18px"><h3 style="margin:0 0 8px">What Med Sense covers</h3>'+
-    '<p class="lead" style="margin:0 0 10px">Study notes on this site, plus live lookup of India\'s official Common Drug Codes and U.S. FDA labels.</p>'+
-    '<div class="stats" style="margin:0 0 10px">'+
+  const ingCount=(IG&&typeof IG==="object")?Object.keys(IG).length:0;
+  const COVERAGE='<div class="box coverage-box" id="coverage-panel" style="margin:0 0 18px;padding:16px 18px">'+
+    '<h3 style="margin:0 0 8px">🇮🇳 What Med Sense covers</h3>'+
+    '<p class="lead" style="margin:0 0 12px">Study notes on this site, plus live lookup of India\'s official Common Drug Codes (C-DAC DISB) and U.S. FDA labels.</p>'+
+    '<p style="margin:0 0 8px;font-weight:700;font-size:13px;color:var(--pine)">Med Sense study data</p>'+
+    '<div class="stats stats-4" style="margin:0 0 14px">'+
       '<div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div>'+
       '<div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div>'+
       '<div class="stat"><b>'+(cats.length-1)+'</b><span>Categories</span></div>'+
-      '<div class="stat"><b>'+Object.keys(IG).length+'</b><span>Ingredients</span></div>'+
+      '<div class="stat"><b>'+ingCount+'</b><span>Ingredients</span></div>'+
     '</div>'+
-    '<div class="stats" style="margin:0 0 10px">'+
-      '<div class="stat"><b>93,905</b><span>Indian brands (DISB)</span></div>'+
-      '<div class="stat"><b>10,303</b><span>Generics (DISB)</span></div>'+
-      '<div class="stat"><b>3,283</b><span>Substances (DISB)</span></div>'+
-      '<div class="stat"><b>8,182</b><span>Manufacturers (DISB)</span></div>'+
+    '<p style="margin:0 0 8px;font-weight:700;font-size:13px;color:var(--pine)">Indian Drug Directory (C-DAC DISB)</p>'+
+    '<div class="stats stats-4" style="margin:0 0 12px">'+
+      '<div class="stat"><b>93,905</b><span>Brands</span></div>'+
+      '<div class="stat"><b>10,303</b><span>Generics</span></div>'+
+      '<div class="stat"><b>3,283</b><span>Substances</span></div>'+
+      '<div class="stat"><b>8,182</b><span>Manufacturers</span></div>'+
     '</div>'+
     '<p style="margin:0;font-size:13px;line-height:1.55"><b>Sources:</b> Med Sense educational summaries · Medicine Study Library (NLEM 2022 study notes) · <a href="drug-directory.html">Indian Drug Directory</a> from C-DAC DISB v1.25 (NRCeS, CC BY 4.0) · live U.S. FDA labels via openFDA. '+
     '<a href="#report">Print a report for your doctor →</a></p></div>';
@@ -430,7 +437,7 @@ function home(){
   app.innerHTML=DISCLAIMER+COVERAGE+HOWTO+
   '<div class="search-top"><input id="q" type="search" placeholder="Search symptoms, diseases or medicines (e.g. fever, high bp, morning sickness)" aria-label="Search" value="'+esc(q)+'"></div>'+
   recentHtml()+
-  '<div class="stats"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Medicines</span></div><div class="stat"><b>'+(cats.length-1)+'</b><span>Categories</span></div></div>'+
+  '<div class="stats stats-4"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div><div class="stat"><b>93,905</b><span>Indian brands (DISB)</span></div><div class="stat"><b>8,182</b><span>Companies (DISB)</span></div></div>'+
   '<h2 style="margin-top:4px">Browse by audience</h2><p class="lead">Open any section — data is ready for child care, older adults, pregnancy and veterinary topics.</p>'+
   '<div class="audience-grid">'+audiences.map(a=>'<a class="audience-card" href="#home" data-aud="'+esc(a.id)+'"><div class="icon">'+a.icon+'</div><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc)+'</p></a>').join("")+'</div>'+
   '<div class="chips" id="chips"></div><div class="grid" id="g"></div>'+NOTE;
@@ -617,7 +624,6 @@ function saved(){
   app.innerHTML='<h2>Saved</h2><p class="lead">Your saved diseases and medicines. They are stored in this browser only.</p>'+(ds.length||ms.length?(ds.length?'<h3>Diseases</h3><div class="grid" style="margin:10px 0 22px">'+ds.map(n=>card(n,D[n].category,D[n].symptoms.slice(0,80),"d")).join("")+'</div>':'')+(ms.length?'<h3>Medicines</h3><div class="grid" style="margin-top:10px">'+ms.map(n=>card(n,M[n].form,M[n].purpose,"m")).join("")+'</div>':''):'<p class="lead">Nothing saved yet. Open a disease or medicine and tap Save.</p>')+NOTE;
   scrollTo(0,0);
 }
-let IG={};
 const PB='<button type="button" class="btn fav no-print" onclick="print()">🖨️ Print</button>';
 addEventListener("beforeprint",()=>{document.getElementById("ph").innerHTML='<img class="print-logo" src="img/med-sense-logo.svg" alt="Med Sense"><b style="font-size:20px">Med Sense · Medicine information report</b><br>Date: '+new Date().toLocaleDateString()+' &nbsp; Name: ____________________ &nbsp; Age: ______<br><small>Educational information only. Prepared to discuss with a doctor or pharmacist.</small>'});
 const warnBox=d=>(d.warningSigns&&d.warningSigns.length)?'<div class="redflag"><h3>🚨 Warning signs: get medical help</h3><ul>'+d.warningSigns.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="em">Emergency? Call your local emergency number (112 in India).</p></div>':'';
