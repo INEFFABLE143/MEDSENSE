@@ -190,8 +190,8 @@ input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,1
 [data-theme="dark"] .detail:last-child,[data-theme="dark"] .box.warn{border-color:#8a6a1c}
 [data-theme="dark"] .detail:last-child strong{color:#f5c15a}
 [data-theme="dark"] .disclaimer{border-color:#2f5550}
-[data-theme="dark"] button:not(.chip):not(.theme-toggle){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
-[data-theme="dark"] .btn{background:#0f8a82}
+[data-theme="dark"] button:not(.chip):not(.theme-toggle):not(.ghost):not(.fav):not(.feedback-fab){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
+
 
 
 /* ---- dark theme polish + input visibility fixes ---- */
@@ -250,6 +250,20 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
  a{text-decoration:none}
 }
 [data-theme="dark"] button.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d}
+
+/* ---- dark theme button fixes (ghost/outline buttons, rate FAB, stars) ---- */
+[data-theme="dark"] .btn.ghost,[data-theme="dark"] button.btn.ghost,[data-theme="dark"] .btn.fav,[data-theme="dark"] a.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
+[data-theme="dark"] .btn.ghost:hover,[data-theme="dark"] .btn.fav:hover{background:#16302f!important}
+[data-theme="dark"] .feedback-fab{background:#f5a524!important;color:#1a1200!important}
+[data-theme="dark"] .stars button{background:none!important;color:#f5a524!important}
+[data-theme="dark"] .modal .btn[style*="transparent"]{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
+[data-theme="dark"] .btn,[data-theme="dark"] button.btn{background:#0b7f78}
+[data-theme="dark"] .btn:hover{background:#0f948b}
+
+/* ---- mobile: stat cards must never push outside their box ---- */
+.stat{min-width:0}
+.stat b{overflow-wrap:anywhere}
+@media(max-width:700px){.stat{padding:14px 14px}.stat b{font-size:26px}.stat span{font-size:13px}.coverage-box{padding:14px!important}}
 </style>
 </head>
 <body>
@@ -264,7 +278,7 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 <footer class="site-footer">
   <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
   <img class="brand-logo is-dark" src="img/med-sense-logo-dark.svg" alt="" aria-hidden="true" width="168" height="46">
-  <small>Educational information only. Not a substitute for advice from a doctor or pharmacist. Coverage: Med Sense study data + Indian Drug Directory (C-DAC DISB: 93,905 brands · 10,303 generics · 3,283 substances · 8,182 manufacturers).</small>
+  <small data-build="2026-11-29-v3">Educational information only. Not a substitute for advice from a doctor or pharmacist. Coverage: Med Sense study data + Indian Drug Directory (C-DAC DISB: 93,905 brands · 10,303 generics · 3,283 substances · 8,182 manufacturers).</small>
 </footer>
 </div>
 <script>

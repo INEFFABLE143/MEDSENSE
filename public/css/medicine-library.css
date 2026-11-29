@@ -21,7 +21,7 @@ input,button{font:inherit}
 .medicine-library__search::placeholder{color:var(--muted)}
 .medicine-library__search:focus{outline:2px solid var(--teal);outline-offset:1px}
 [role="status"]{color:var(--muted);font-size:14px;margin-bottom:12px}
-.medicine-library__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:16px}
+.medicine-library__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:16px}
 .medicine-library__card{padding:18px 20px;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink)}
 .medicine-library__card h2{margin:0 0 6px;font-family:var(--font-display);font-size:19px;color:var(--pine)}
 .medicine-library__card p{margin:4px 0;line-height:1.5;font-size:14px}
@@ -43,3 +43,7 @@ input,button{font:inherit}
 .medicine-library__listing-head{font-weight:700;color:var(--pine);font-size:13px}
 .medicine-library__listing ul{margin:4px 0 0 18px;font-size:13px}
 .medicine-library__review{font-size:12px;color:var(--amber);font-weight:600}
+
+/* mobile fixes: nothing may push past the screen edge */
+.medicine-library__card{min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){.hero{flex-wrap:wrap}.back{order:3;margin-left:0}.medicine-library__filter{max-width:100%;width:100%}}

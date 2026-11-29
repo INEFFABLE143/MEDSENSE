@@ -586,7 +586,7 @@ button:focus-visible{
 [data-theme="dark"] .detail:last-child,[data-theme="dark"] .box.warn{border-color:#8a6a1c}
 [data-theme="dark"] .detail:last-child strong{color:#f5c15a}
 [data-theme="dark"] .disclaimer{border-color:#2f5550}
-[data-theme="dark"] button:not(.chip):not(.theme-toggle){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
+[data-theme="dark"] button:not(.chip):not(.theme-toggle):not(.ghost):not(.fav):not(.feedback-fab){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
 [data-theme="dark"] .btn{background:#0f8a82}
 
 
@@ -646,6 +646,15 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
  a{text-decoration:none}
 }
 [data-theme="dark"] button.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d}
+
+/* ---- dark theme button fixes (ghost/outline buttons, rate FAB, stars) ---- */
+[data-theme="dark"] .btn.ghost,[data-theme="dark"] button.btn.ghost,[data-theme="dark"] .btn.fav,[data-theme="dark"] a.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
+[data-theme="dark"] .btn.ghost:hover,[data-theme="dark"] .btn.fav:hover{background:#16302f!important}
+[data-theme="dark"] .feedback-fab{background:#f5a524!important;color:#1a1200!important}
+[data-theme="dark"] .stars button{background:none!important;color:#f5a524!important}
+[data-theme="dark"] .modal .btn[style*="transparent"]{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
+[data-theme="dark"] .btn,[data-theme="dark"] button.btn{background:#0b7f78}
+[data-theme="dark"] .btn:hover{background:#0f948b}
 </style>
 
 </head>
