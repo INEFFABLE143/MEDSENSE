@@ -1,8 +1,9 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v5";
+const CACHE = "medsense-v6";
 const ASSETS = [
   "./",
   "./index.html",
+  "./dashboard.html",
   "./checker.html",
   "./search.html",
   "./scan.html",
@@ -12,6 +13,7 @@ const ASSETS = [
   "./css/layout.css",
   "./css/medicine-library.css",
   "./js/theme.js",
+  "./js/install.js",
   "./js/sidebar.js",
   "./js/drug-directory.js",
   "./js/medicine-library.js",
@@ -41,16 +43,19 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+  // API calls are never cached
+  if (url.pathname.startsWith("/api/")) return;
+  // Network first: visitors always get the latest pages/CSS/JS after a deploy.
+  // The cache is only a fallback when offline.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req).then((res) => {
+    fetch(req).then((res) => {
+      if (res.ok) {
         const copy = res.clone();
-        if (res.ok && (req.url.includes("/data/") || req.url.includes("/css/") || req.url.includes("/js/") || req.url.endsWith(".html") || req.url.endsWith(".svg") || req.url.endsWith(".png"))) {
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
   );
 });
