@@ -9,7 +9,8 @@
     "check:data": "node scripts/check-data.mjs",
     "build:disb": "node scripts/build-disb-data.mjs",
     "rxnorm:suggest": "node scripts/suggest-rxnorm.mjs",
-    "export:csv": "node scripts/export-library-csv.mjs"
+    "export:csv": "node scripts/export-library-csv.mjs",
+    "barcode:add": "node scripts/add-barcode.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",

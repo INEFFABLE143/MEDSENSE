@@ -203,3 +203,15 @@ DISB content (other than SNOMED CT) is CC BY 4.0, copyright C-DAC Pune; the DISB
 It contains SNOMED CT International Release terms, governed by the SNOMED CT Affiliate License **extended to users within India**.
 Keep the attribution on the directory page and About page, and keep `public/data/disb/DISB-LICENSE.txt` with the data.
 C-DAC does not warrant the data to be complete or current.
+
+## Adding barcodes
+
+The "Scan a medicine" page matches pack barcodes against `public/data/barcodes.json`.
+Only add numbers you have read from a real pack: a wrong link would show the wrong medicine.
+
+1. Scan the pack, or read the number printed under the barcode.
+2. Run: `npm run barcode:add -- 8901234567890 "Dolo 650" "Strip of 15"` (the name must match `medicines.json` exactly).
+3. For many at once, make a CSV with the header `barcode,medicine,note` and run `npm run barcode:add -- --csv barcodes.csv`.
+4. Commit `public/data/barcodes.json` and redeploy.
+
+The script checks the barcode check digit and that the medicine exists. UPC-A, EAN-13 and GTIN-14 forms of the same product are treated as one code. A scanned number with a wrong check digit is reported as a probable misread.

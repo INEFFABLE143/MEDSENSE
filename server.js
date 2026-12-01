@@ -673,55 +673,68 @@ app.get("/api/scan-config", (req, res) => res.json({ ai: !!process.env.ANTHROPIC
    codes return a helpful response so the client can fall back
    to OCR or manual name search.
 ============================================================ */
-const BARCODE_MAP = {
-  // Sample / demo GTINs — replace with real pack codes from your catalogue
-  "8901030123456": "Dolo 650",
-  "8901030987654": "Crocin Advance",
-  "8901145123456": "Azithral 500",
-};
+// Barcodes live in public/data/barcodes.json (see README, "Adding barcodes").
+// Format: { "barcodes": { "<GTIN digits>": { "medicine": "Dolo 650", "note": "optional" } } }
+// A medicine in medicines.json may also carry "barcode" / "barcodes" fields.
+const BARCODE_FILE = path.join(__dirname, "public", "data", "barcodes.json");
+const BARCODE_LENGTHS = [8, 12, 13, 14]; // GTIN-8, UPC-A, EAN-13, GTIN-14
+
+// GS1 check digit: catches camera misreads before we look anything up.
+function gtinValid(code) {
+  if (!BARCODE_LENGTHS.includes(code.length)) return false;
+  const d = code.split("").map(Number);
+  const check = d.pop();
+  const sum = d.reverse().reduce((t, n, i) => t + n * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === check;
+}
+
+// UPC-A, EAN-13 and GTIN-14 versions of one product differ only by leading zeros.
+const barcodeKey = (code) => String(code).replace(/\D/g, "").replace(/^0+/, "");
+
+const BARCODES = new Map(); // canonical key -> { medicine, note }
+(function loadBarcodes() {
+  let file = {};
+  try {
+    file = JSON.parse(require("fs").readFileSync(BARCODE_FILE, "utf8")).barcodes || {};
+  } catch (e) {
+    console.warn("barcodes.json not loaded:", e.message);
+  }
+  const add = (code, medicine, note) => {
+    const key = barcodeKey(code);
+    if (!key) return;
+    if (!medicines[medicine]) {
+      console.warn(`Barcode ${code}: medicine "${medicine}" is not in medicines.json, skipped.`);
+      return;
+    }
+    BARCODES.set(key, { medicine, note: note || "" });
+  };
+  for (const [code, v] of Object.entries(file)) {
+    if (typeof v === "string") add(code, v, "");
+    else if (v && v.medicine) add(code, v.medicine, v.note);
+  }
+  for (const [name, rec] of Object.entries(medicines)) {
+    for (const c of [].concat(rec.barcode || [], rec.barcodes || [])) add(c, name, "");
+  }
+  console.log(`Barcodes loaded: ${BARCODES.size}`);
+})();
 
 app.get("/api/barcode/:code", (req, res) => {
   const code = String(req.params.code || "").replace(/\D/g, "");
   if (!code || code.length < 8) {
-    return res.status(400).json({ error: "Please provide a valid barcode number." });
+    return res.status(400).json({ error: "Please provide a valid barcode number (at least 8 digits)." });
   }
 
-  // Exact match in map
-  let name = BARCODE_MAP[code];
-  // Also try without leading zeros / trailing check variations if needed
-  if (!name) {
-    for (const [bc, med] of Object.entries(BARCODE_MAP)) {
-      if (bc.replace(/\D/g, "") === code) {
-        name = med;
-        break;
-      }
-    }
+  const hit = BARCODES.get(barcodeKey(code));
+  if (hit) {
+    return res.json({ barcode: code, barcodeNote: hit.note, ...describeMatch(matchMedicine(hit.medicine, "")) });
   }
 
-  // Some packs store the medicine name near / as the barcode data (rare)
-  if (!name) {
-    const asName = findMedicineKey(req.params.code);
-    if (asName) name = asName;
-  }
-
-  // Scan medicines.json for an optional "barcode" or "barcodes" field
-  if (!name) {
-    for (const [medName, rec] of Object.entries(medicines)) {
-      const codes = []
-        .concat(rec.barcode || [], rec.barcodes || [])
-        .map((c) => String(c).replace(/\D/g, ""));
-      if (codes.includes(code)) {
-        name = medName;
-        break;
-      }
-    }
-  }
-
-  if (name && medicines[name]) {
-    const match = matchMedicine(name, "");
+  // Not linked. If the check digit is wrong it was almost certainly misread.
+  if (BARCODE_LENGTHS.includes(code.length) && !gtinValid(code)) {
     return res.json({
       barcode: code,
-      ...describeMatch(match),
+      status: "invalid_barcode",
+      note: "This number failed the barcode check digit, so it was probably misread. Scan again, or type the number printed under the barcode.",
     });
   }
 
@@ -731,7 +744,6 @@ app.get("/api/barcode/:code", (req, res) => {
     note: "No medicine in our database is linked to this barcode yet. Try the pack photo (OCR) or search by name.",
   });
 });
-
 
 // Fallback to the SPA for any non-API route
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));

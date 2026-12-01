@@ -68,36 +68,20 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" width="60" height="60">
-  <div><h1>Scan a Medicine</h1><p class="sub">Barcode or pack photo → details from our medicine database</p></div>
+  <div><h1>Scan a Medicine</h1><p class="sub">Photo or name of a medicine → details from our medicine database</p></div>
 </header>
 <div class="main">
-  <h2>How do you want to scan?</h2>
-  <p class="lead">Use the live barcode scanner for the code on the pack, or take a photo of the front of the pack and we will read the name with free on-device OCR. Results are matched against every medicine in this website’s database.</p>
+  <h2>Find a medicine by name</h2>
+  <p class="lead">Take a photo of the front of the pack and we read the medicine name on your device, or just type the name. Results are matched against every medicine in this website’s database.</p>
 
   <div class="tabs">
-    <button type="button" class="tab on" data-panel="barcode">📷 Live barcode</button>
-    <button type="button" class="tab" data-panel="photo">🖼️ Photo + OCR</button>
-    <button type="button" class="tab" data-panel="manual">⌨️ Enter code / name</button>
-  </div>
-
-  <!-- BARCODE PANEL -->
-  <div id="panel-barcode" class="panel on">
-    <p class="lead">Allow camera access, then point at the barcode on the medicine strip or box. Works with most 1D barcodes (EAN-13, UPC, Code 128, etc.).</p>
-    <p class="meta" id="engineHint" style="margin-bottom:10px">Engine: detecting…</p>
-    <div id="reader" style="position:relative;max-width:480px;margin:0 auto 16px;border-radius:16px;overflow:hidden;background:#000;min-height:240px">
-      <video id="nativeVideo" playsinline muted style="width:100%;display:none;border-radius:16px"></video>
-      <div id="html5Reader"></div>
-    </div>
-    <div class="row">
-      <button id="startCam" class="btn">Start camera</button>
-      <button id="stopCam" class="btn stop" style="display:none">Stop camera</button>
-      <button id="torchBtn" class="btn alt" style="display:none">🔦 Torch</button>
-    </div>
+    <button type="button" class="tab on" data-panel="photo">📷 Photo of pack</button>
+    <button type="button" class="tab" data-panel="manual">⌨️ Type medicine name</button>
   </div>
 
   <!-- PHOTO OCR PANEL -->
-  <div id="panel-photo" class="panel">
-    <p class="lead">No camera? Upload a clear photo of the pack name or barcode area. Free OCR runs on your device — the image is not stored on our servers.</p>
+  <div id="panel-photo" class="panel on">
+    <p class="lead">Take or choose a clear, well-lit photo of the brand name on the pack. The text is read on your device and the image is not stored on our servers.</p>
     <div class="drop">
       <img id="preview" alt="Pack preview">
       <div class="row">
@@ -110,9 +94,9 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
 
   <!-- MANUAL PANEL -->
   <div id="panel-manual" class="panel">
-    <p class="lead">Type a barcode number or medicine name if the camera is not available.</p>
+    <p class="lead">Type the medicine name (brand or generic).</p>
     <div class="row" style="justify-content:flex-start;margin-top:8px">
-      <input id="manualIn" type="text" placeholder="e.g. 8901234567890 or Dolo 650" aria-label="Barcode or medicine name">
+      <input id="manualIn" type="text" placeholder="e.g. Dolo 650 or paracetamol" aria-label="Medicine name">
       <button id="goManual" class="btn">Look up</button>
     </div>
   </div>
@@ -127,18 +111,14 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
     <button type="button" class="btn alt" id="clearHistory" style="margin-top:10px">Clear history</button>
   </div>
 
-  <p class="warn" style="margin-top:22px"><b>Educational information only.</b> Barcode and OCR results can be wrong or incomplete. Med Sense does not diagnose, prescribe, or replace a doctor or pharmacist. Always check the physical package label and leaflet. This tool only covers medicines in the Med Sense database — it cannot identify every product worldwide. In an emergency call your local emergency number.</p>
+  <p class="warn" style="margin-top:22px"><b>Educational information only.</b> Photo-reading results can be wrong or incomplete. Med Sense does not diagnose, prescribe, or replace a doctor or pharmacist. Always check the physical package label and leaflet. This tool only covers medicines in the Med Sense database — it cannot identify every product worldwide. In an emergency call your local emergency number.</p>
 </div>
 </div>
 
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 (function(){
   var out=document.getElementById("out"),spin=document.getElementById("spin");
   var imgData=null,preview=document.getElementById("preview"),goOcr=document.getElementById("goOcr");
-  var html5QrCode=null,scanning=false;
-  // Offline barcode hints (same sample codes as server) — works even if API is slow
-  var OFFLINE_BARCODES={"8901030123456":"Dolo 650","8901030987654":"Crocin Advance","8901145123456":"Azithral 500"};
   var HISTORY_KEY="medsense-scan-history";
   function loadHistory(){try{var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}}
   function saveHistory(entry){
@@ -158,7 +138,6 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
   }
   document.getElementById("clearHistory").onclick=function(){try{localStorage.removeItem(HISTORY_KEY)}catch(e){}renderHistory()};
   renderHistory();
-  var torchOn=false, videoTrack=null;
 
 
   function esc(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
@@ -170,7 +149,6 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
       document.querySelectorAll(".panel").forEach(function(p){p.classList.remove("on")});
       btn.classList.add("on");
       document.getElementById("panel-"+btn.dataset.panel).classList.add("on");
-      if(btn.dataset.panel!=="barcode") stopScanner();
     });
   });
 
@@ -221,33 +199,9 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
         '</div></div>';
     } else {
       h+='<div class="card"><p><span class="badge low">Not in our database</span></p>'+
-        '<p class="meta">This barcode or name is not linked to any medicine currently listed on Med Sense. You can still search the Medicines page by name, or ask a pharmacist.</p></div>';
+        '<p class="meta">This name is not in the Med Sense medicine database. You can still search the Medicines page by name, or ask a pharmacist.</p></div>';
     }
     out.innerHTML=h;
-  }
-
-  function lookupBarcode(code){
-    code=String(code).replace(/\D/g,"");
-    // Offline hint
-    if(OFFLINE_BARCODES[code]){
-      showSpin("Found offline map — confirming…");
-    } else {
-      showSpin("Looking up barcode…");
-    }
-    return fetch("/api/barcode/"+encodeURIComponent(code))
-      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Lookup failed");return j})})
-      .then(function(data){
-        hideSpin();
-        if(data.medicine){
-          renderMedicine(data,"Barcode: "+code);
-        } else {
-          // fallback: try as name via alternatives endpoint
-          return fetch("/api/alternatives/"+encodeURIComponent(code)).then(function(r){return r.json()}).then(function(r){
-            renderMedicine(r,"Scanned value: "+code+(data.note?" · "+data.note:""));
-          });
-        }
-      })
-      .catch(function(e){hideSpin();out.innerHTML='<div class="err">'+esc(e.message)+'</div>'});
   }
 
   function lookupName(name){
@@ -257,160 +211,6 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
       .then(function(r){hideSpin();renderMedicine(r,"Query: "+name)})
       .catch(function(e){hideSpin();out.innerHTML='<div class="err">'+esc(e.message)+'</div>'});
   }
-
-  // ---- Live barcode scanner ----
-  // Strategy (2026 best practice for free/open source):
-  // 1. Native BarcodeDetector API when available (Chrome Android etc.) — fast, accurate, zero lib
-  // 2. Fallback: html5-qrcode (wraps ZXing, good UI + 1D/2D coverage)
-  var html5QrCode=null, scanning=false, engine="none";
-  var nativeStream=null, nativeDetector=null, nativeLoopId=null;
-  var videoEl=document.getElementById("nativeVideo");
-  var engineHint=document.getElementById("engineHint");
-
-  var FORMATS_NATIVE=["ean_13","ean_8","upc_a","upc_e","code_128","code_39","itf","qr_code","data_matrix"];
-  function html5Formats(){
-    if(typeof Html5QrcodeSupportedFormats==="undefined")return undefined;
-    return [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A,
-      Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.CODE_128,
-      Html5QrcodeSupportedFormats.CODE_39,
-      Html5QrcodeSupportedFormats.ITF,
-      Html5QrcodeSupportedFormats.QR_CODE
-    ];
-  }
-
-  function setEngineLabel(name){
-    engine=name;
-    engineHint.textContent="Engine: "+name;
-  }
-
-  function onScanSuccess(decodedText){
-    if(!scanning)return;
-    stopScanner();
-    lookupBarcode(String(decodedText).trim());
-  }
-
-  // --- Native BarcodeDetector path ---
-  function supportsNative(){
-    return typeof window.BarcodeDetector!=="undefined";
-  }
-
-  function startNative(){
-    setEngineLabel("Native BarcodeDetector (browser)");
-    videoEl.style.display="block";
-    document.getElementById("html5Reader").style.display="none";
-    return navigator.mediaDevices.getUserMedia({
-      audio:false,
-      video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}
-    }).then(function(stream){
-      nativeStream=stream;
-      videoEl.srcObject=stream;
-      var tracks=stream.getVideoTracks();
-      bindTorch(tracks&&tracks[0]);
-      return videoEl.play();
-    }).then(function(){
-      return BarcodeDetector.getSupportedFormats
-        ? BarcodeDetector.getSupportedFormats()
-        : Promise.resolve(FORMATS_NATIVE);
-    }).then(function(supported){
-      var formats=FORMATS_NATIVE.filter(function(f){return supported.indexOf(f)!==-1});
-      if(!formats.length)formats=FORMATS_NATIVE;
-      nativeDetector=new BarcodeDetector({formats:formats});
-      scanning=true;
-      function tick(){
-        if(!scanning)return;
-        if(videoEl.readyState>=2){
-          nativeDetector.detect(videoEl).then(function(codes){
-            if(codes&&codes.length&&scanning){
-              onScanSuccess(codes[0].rawValue);
-            }
-          }).catch(function(){});
-        }
-        nativeLoopId=requestAnimationFrame(tick);
-      }
-      nativeLoopId=requestAnimationFrame(tick);
-    });
-  }
-
-  function stopNative(){
-    if(nativeLoopId){cancelAnimationFrame(nativeLoopId);nativeLoopId=null}
-    if(nativeStream){
-      nativeStream.getTracks().forEach(function(t){t.stop()});
-      nativeStream=null;
-    }
-    videoEl.srcObject=null;
-    videoEl.style.display="none";
-    nativeDetector=null;
-  }
-
-  // --- html5-qrcode fallback ---
-  function startHtml5(){
-    if(typeof Html5Qrcode==="undefined"){
-      return Promise.reject(new Error("html5-qrcode failed to load. Check your internet connection."));
-    }
-    setEngineLabel("html5-qrcode (ZXing fallback)");
-    videoEl.style.display="none";
-    document.getElementById("html5Reader").style.display="block";
-    html5QrCode=new Html5Qrcode("html5Reader");
-    scanning=true;
-    return html5QrCode.start(
-      {facingMode:"environment"},
-      {fps:10, qrbox:{width:280,height:120}, formatsToSupport:html5Formats()},
-      onScanSuccess,
-      function(){}
-    );
-  }
-
-  function stopHtml5(){
-    if(html5QrCode){
-      try{html5QrCode.stop().then(function(){html5QrCode.clear()}).catch(function(){})}catch(e){}
-      html5QrCode=null;
-    }
-  }
-
-  function startScanner(){
-    out.innerHTML="";
-    document.getElementById("startCam").style.display="none";
-    document.getElementById("stopCam").style.display="inline-block";
-    scanning=true;
-
-    var starter=supportsNative()
-      ? startNative().catch(function(err){
-          console.warn("Native BarcodeDetector failed, falling back:", err);
-          stopNative();
-          return startHtml5();
-        })
-      : startHtml5();
-
-    starter.catch(function(err){
-      scanning=false;
-      document.getElementById("startCam").style.display="inline-block";
-      document.getElementById("stopCam").style.display="none";
-      setEngineLabel("none");
-      out.innerHTML='<div class="err">Could not start camera: '+esc(String(err&&err.message||err))+'. Try the photo or manual option, or allow camera permission.</div>';
-    });
-  }
-
-  function stopScanner(){
-    scanning=false;
-    stopNative();
-    stopHtml5();
-    document.getElementById("startCam").style.display="inline-block";
-    document.getElementById("stopCam").style.display="none";
-  }
-
-  // Detect engine on load
-  if(supportsNative()){
-    setEngineLabel("Native BarcodeDetector available (will use on Start)");
-  } else {
-    setEngineLabel("html5-qrcode fallback (native API not in this browser)");
-  }
-
-  document.getElementById("startCam").addEventListener("click",startScanner);
-  document.getElementById("stopCam").addEventListener("click",stopScanner);
 
   // ---- Photo + OCR ----
   function prepare(file){
@@ -456,7 +256,7 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
     }).then(function(data){
       hideSpin();
       if(!data.results||!data.results.length){
-        out.innerHTML='<div class="warn">No medicine name could be read clearly. Try a closer, well-lit photo of the brand name, or use the barcode / manual options.</div>';
+        out.innerHTML='<div class="warn">No medicine name could be read clearly. Try a closer, well-lit photo of the brand name, or type the name instead.</div>';
         return;
       }
       // Show each matched result (usually one for a pack)
@@ -489,9 +289,7 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
   document.getElementById("goManual").addEventListener("click",function(){
     var v=document.getElementById("manualIn").value.trim();
     if(!v)return;
-    // Prefer barcode path if it looks numeric
-    if(/^\d{8,14}$/.test(v))lookupBarcode(v);
-    else lookupName(v);
+    lookupName(v);
   });
   document.getElementById("manualIn").addEventListener("keydown",function(e){
     if(e.key==="Enter")document.getElementById("goManual").click();
@@ -506,22 +304,6 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
     if(n)lookupName(n.getAttribute("data-hist"));
   });
 
-  // Torch (Android / some browsers)
-  var torchBtn=document.getElementById("torchBtn");
-  function bindTorch(track){
-    videoTrack=track||null;
-    torchOn=false;
-    if(!track||!track.getCapabilities){torchBtn.style.display="none";return}
-    var caps=track.getCapabilities();
-    if(caps&&caps.torch){torchBtn.style.display="inline-block"}
-    else torchBtn.style.display="none";
-  }
-  torchBtn.addEventListener("click",function(){
-    if(!videoTrack)return;
-    torchOn=!torchOn;
-    videoTrack.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){torchBtn.style.display="none"});
-    torchBtn.textContent=torchOn?"🔦 Torch on":"🔦 Torch";
-  });
 })();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(function(){})}</script>

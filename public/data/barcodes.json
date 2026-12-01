@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "about": "Maps pack barcodes (EAN-13 / UPC-A / EAN-8 / GTIN-14) to medicines in medicines.json. Add entries with: npm run barcode:add -- <barcode> \"<Medicine name>\" [note]. Only add codes you have read from a real pack.",
+  "barcodes": {
+    "4006381333931": {
+      "medicine": "Paracetamol",
+      "note": "csv test"
+    },
+    "8901000000019": {
+      "medicine": "Dolo 650"
+    }
+  }
+}
