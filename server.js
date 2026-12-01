@@ -5,6 +5,8 @@ const cors = require("cors");
 const diseases = require("./public/data/diseases.json");
 const medicines = require("./public/data/medicines.json");
 const ingredients = require("./public/data/ingredients.json");
+const external = require("./external");
+const DISB = require("./disb"); // India's Drug Information Service Bundle (C-DAC): brands, generics, substances
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,6 +28,12 @@ const MEDICINE_ALIASES = {
   "dolo 650": "Dolo 650",
   "dolo-650": "Dolo 650",
 };
+
+// Medicine Study Library: makes its medicines findable in the checker and
+// attaches class / mechanism / NLEM and RxNorm status to the result.
+const { mergeLibrary } = require("./library");
+const LIBRARY = mergeLibrary(medicines, require("./public/data/medicine-library.json"), normalize);
+Object.assign(MEDICINE_ALIASES, LIBRARY.aliases);
 
 function findDiseaseKey(input) {
   const search = normalize(input);
@@ -187,8 +195,38 @@ app.get("/api/medicines", (req, res) => {
 
 // Full lists (used by the dashboard)
 app.get("/api/diseases-all", (req, res) => res.json(diseases));
-app.get("/api/medicines-all", (req, res) => res.json(medicines));
+app.get("/api/medicines-all", (req, res) => {
+  const out = {};
+  for (const k of Object.keys(medicines)) {
+    out[k] = LIBRARY.byKey[k] ? { ...medicines[k], library: LIBRARY.byKey[k] } : medicines[k];
+  }
+  res.json(out);
+});
 app.get("/api/ingredients-all", (req, res) => res.json(ingredients));
+
+// One search that covers EVERYTHING: your database first, then the live
+// U.S. FDA drug-label database for any medicine you do not have locally.
+app.get("/api/lookup", async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (q.length < 2) return res.status(400).json({ error: "Type at least 2 characters." });
+  const key = findMedicineKey(q);
+  const local = key ? { name: key, ...medicines[key] } : null;
+  const extra = local ? [local.actives && local.actives[0]].filter(Boolean) : [];
+  const ext = await external.lookup(q, extra);
+  res.json({
+    query: q,
+    local,
+    library: key ? LIBRARY.byKey[key] || null : null,
+    localDidYouMean: local ? [] : closestMedicineNames(q),
+    external: ext,
+    disb: DISB.lookup(q),
+  });
+});
+
+app.get("/api/external/medicines/:name", async (req, res) => {
+  const r = await external.lookup(req.params.name);
+  res.status(r.unavailable ? 502 : 200).json(r);
+});
 
 // Full record for one disease
 app.get("/api/diseases/:name", (req, res) => {
@@ -226,7 +264,7 @@ app.get("/api/medicines/:name", (req, res) => {
  *  - field "medicine": { disease, didYouMean, suggestedMedicines }
  *  - field "disease":  { suggestedDiseases, medicineName, medicineUsedFor }
  */
-app.post("/api/check", (req, res) => {
+app.post("/api/check", async (req, res) => {
   const { disease, medicine, symptoms = "", age } = req.body || {};
 
   if (!disease || !String(disease).trim() || !medicine || !String(medicine).trim() || age === undefined || age === null || age === "") {
@@ -260,6 +298,8 @@ app.post("/api/check", (req, res) => {
     return res.status(404).json({
       error: `"${medicine}" is not currently in the medicine database.`,
       field: "medicine",
+      external: await external.lookup(medicine),
+      disb: DISB.lookup(medicine),
       disease: {
         name: diseaseKey,
         category: dd.category,
@@ -293,32 +333,21 @@ app.post("/api/check", (req, res) => {
     matched,
     listedMedicines,
     selectedMedicine: { name: medicineKey, ...medicineData },
+    library: LIBRARY.byKey[medicineKey] || null,
+    disb: DISB.lookup(medicine),
     disclaimer:
       "Educational information only. This does not diagnose disease or prescribe medication. Always check the exact package label and consult a doctor or pharmacist.",
   });
 });
 
-
 /* ============================================================
-   PRESCRIPTION SCANNER
-   Photo -> vision model reads the medicine names -> matched
-   against YOUR medicines.json -> same-ingredient alternatives.
-   Needs the ANTHROPIC_API_KEY environment variable (server-side
-   only, never put the key in front-end code).
+   PRESCRIPTION SCANNER (typed text and PDF only)
+   The browser reads the PDF / text file / pasted text and sends the
+   text lines here. We keep only the lines that look like medicines,
+   match them against YOUR medicines.json and list alternatives that
+   have the SAME active ingredient. No photos, no handwriting, no
+   API key, nothing is stored.
 ============================================================ */
-
-const SCAN_MODEL = process.env.SCAN_MODEL || "claude-sonnet-5-5";
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-
-// Tiny in-memory rate limit so nobody can drain your API credits
-const scanHits = new Map();
-function scanLimited(ip) {
-  const now = Date.now();
-  const recent = (scanHits.get(ip) || []).filter((t) => now - t < 60_000);
-  recent.push(now);
-  scanHits.set(ip, recent);
-  return recent.length > 6;
-}
 
 const activeKey = (m) => (m.actives || []).map(normalize).sort().join("|");
 
@@ -328,12 +357,18 @@ function alternativesFor(medicineKey) {
   if (!key) return [];
   return Object.keys(medicines)
     .filter((n) => n !== medicineKey && activeKey(medicines[n]) === key)
-    .map((n) => ({ name: n, form: medicines[n].form, purpose: medicines[n].purpose, precautions: medicines[n].precautions }));
+    .map((n) => ({
+      name: n,
+      form: medicines[n].form,
+      purpose: medicines[n].purpose,
+      precautions: medicines[n].precautions,
+    }));
 }
 
 // "Tab. Dolo 650 mg BD x 5 days" -> "dolo"  (drops forms, strengths, frequencies)
 function cleanName(text) {
   return normalize(text)
+    .replace(/^\W*rx\b[\s.:]*/, " ")
     .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|susp|suspension|inj|injection|cream|gel|oint|ointment|drops|inhaler|sachet)\b\.?/g, " ")
     .replace(/\b\d+(\.\d+)?\s*(mg|mcg|µg|g|ml|iu|%)\b/g, " ")
     .replace(/[^a-z0-9 \-()]/g, " ")
@@ -353,14 +388,17 @@ function matchMedicine(written, genericGuess) {
     // exact name or alias, with and without the strength (e.g. "Dolo 650")
     for (const cand of [raw, cleaned]) {
       if (!cand) continue;
-      const exact = Object.keys(medicines).find((k) => normalize(k) === cand) ||
+      const exact =
+        Object.keys(medicines).find((k) => normalize(k) === cand) ||
         (MEDICINE_ALIASES[cand] && medicines[MEDICINE_ALIASES[cand]] ? MEDICINE_ALIASES[cand] : null);
       if (exact) return { status: "matched", via: t.via, key: exact };
     }
     // a known medicine name written inside the text (e.g. "dolo 650" in "tab dolo 650 mg bd")
     const inside = Object.keys(medicines)
       .filter((k) => normalize(k).length >= 4)
-      .filter((k) => new RegExp(`(^|[^a-z0-9])${normalize(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(raw))
+      .filter((k) =>
+        new RegExp(`(^|[^a-z0-9])${normalize(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(raw)
+      )
       .sort((a, b) => b.length - a.length)[0];
     if (inside) return { status: "matched", via: t.via, key: inside };
     // active-ingredient match (e.g. "acetaminophen" -> Paracetamol)
@@ -369,7 +407,7 @@ function matchMedicine(written, genericGuess) {
         const hay = normalize(`${medicines[k].ingredient || ""} ${(medicines[k].actives || []).join(" ")}`);
         return hay.includes(cleaned);
       });
-      if (byIngredient) return { status: "matched", via: t.via, key: byIngredient };
+      if (byIngredient) return { status: "matched", via: "ingredient", key: byIngredient };
     }
   }
   // Not certain: only offer "did you mean", never auto-accept a fuzzy match
@@ -393,14 +431,142 @@ function describeMatch(m) {
       uses: rec.uses,
       precautions: rec.precautions,
       warning: rec.warning,
-      status: rec.status || null,
-      notForUnder: rec.notForUnder != null ? rec.notForUnder : null,
-      pregnancy: rec.pregnancy || null,
-      allergies: rec.allergies || [],
-      officialUrl: rec.officialUrl || null,
     },
     alternatives: alternativesFor(m.key),
   };
+}
+
+// Dosage hints as written: "1-0-1", "BD", "x 5 days", "after food" ...
+const DOSAGE_PATTERNS = [
+  /\b\d\s*-\s*\d\s*-\s*\d(?:\s*-\s*\d)?\b/,
+  /\b(?:od|bd|bid|tds|tid|qid|qds|hs|sos|prn|stat)\b/i,
+  /\b(?:once|twice|thrice)\s+(?:a\s+|per\s+)?(?:daily|day|week)\b/i,
+  /\b(?:x|for)\s*\d+\s*(?:days?|weeks?|months?)\b/i,
+  /\b(?:before|after|with)\s+(?:food|meals?|breakfast|lunch|dinner)\b/i,
+];
+function extractDosage(line) {
+  return DOSAGE_PATTERNS.map((re) => (line.match(re) || [""])[0].trim()).filter(Boolean).join(", ");
+}
+
+const MED_LINE_START =
+  /^\W*(?:rx\b\W*)?(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops|sachet|inhaler)\b/i;
+
+function matchPrescriptionLines(lines) {
+  const results = [];
+  const seen = new Set();
+  const pieces = lines
+    .slice(0, 300)
+    .flatMap((raw) => String(raw || "").slice(0, 300).split(";"))
+    .map((l) => l.replace(/\s+/g, " ").trim());
+
+  for (const line of pieces) {
+    if (line.length < 3) continue;
+
+    let m = matchMedicine(line, "");
+    if (m.status !== "matched") {
+      m = null;
+      const tokens = normalize(line).split(/[^a-z]+/).filter((t) => t.length >= 5);
+      for (const t of tokens) {
+        const top = closestMedicineNames(t, 1)[0];
+        if (top && similarity(t, normalize(top)) >= 0.75) {
+          m = { status: "possible", via: "fuzzy", suggestions: [top] };
+          break;
+        }
+      }
+    }
+    if (!m && !MED_LINE_START.test(line)) continue; // ignore doctor name, address, dates ...
+    if (!m) m = { status: "not_found", via: null };
+
+    const id = m.key || (m.suggestions && m.suggestions[0]) || normalize(line);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    results.push({
+      written: line,
+      genericName: "",
+      strength: (line.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i) || [""])[0],
+      dosage: extractDosage(line),
+      confidence: m.status === "matched" ? (m.via === "name" ? "high" : "medium") : "low",
+      ...describeMatch(m),
+    });
+  }
+  return results;
+}
+
+// POST /api/scan-text   body: { lines: ["Tab. Dolo 650 mg 1-0-1 x 5 days", ...] }
+app.post("/api/scan-text", (req, res) => {
+  const lines = req.body && req.body.lines;
+  if (!Array.isArray(lines) || !lines.length) {
+    return res.status(400).json({ error: "No text received. Paste your prescription or upload a PDF with selectable text." });
+  }
+  res.json({
+    isPrescription: true,
+    notes: "Read from typed text. Check every name against your prescription, because the text may contain mistakes.",
+    results: matchPrescriptionLines(lines),
+    disclaimer:
+      "Educational information only. Check every name against your prescription. Alternatives share the same active ingredient only. Never switch medicines without asking your doctor or pharmacist.",
+  });
+});
+
+// GET /api/alternatives/:name  (used when the user corrects a scanned name)
+app.get("/api/alternatives/:name", (req, res) => {
+  res.json(describeMatch(matchMedicine(req.params.name, "")));
+});
+
+/* ============================================================
+   INDIAN DRUG DIRECTORY (DISB by C-DAC / NRCeS)
+   Substances, generics and branded medicines from the Common Drug
+   Codes for India. Read-only; every value comes from the DISB data.
+============================================================ */
+
+const disbOff = (req, res, next) =>
+  DISB.isReady() ? next() : res.status(503).json({ error: "The Indian drug directory data is not installed. Run: node scripts/build-disb-data.mjs <folder>" });
+
+app.get("/api/disb/stats", (req, res) => res.json(DISB.stats()));
+
+app.get("/api/disb/search", disbOff, (req, res) => {
+  const q = String(req.query.q || "").trim();
+  const type = ["all", "brand", "generic", "substance"].includes(req.query.type) ? req.query.type : "all";
+  let mfr;
+  if (req.query.mfr) {
+    mfr = DISB.manufacturerIndexOf(req.query.mfr);
+    if (mfr < 0) return res.status(404).json({ error: "Manufacturer not found" });
+  }
+  if (q.length < 2 && mfr === undefined) return res.status(400).json({ error: "Type at least 2 characters." });
+  res.json(DISB.search(q, { type: mfr === undefined ? type : "brand", limit: req.query.limit, offset: req.query.offset, mfr }));
+});
+
+app.get("/api/disb/suggest", disbOff, (req, res) => res.json(DISB.suggest(String(req.query.q || ""), 8)));
+
+app.get("/api/disb/brand/:id", disbOff, (req, res) => {
+  const r = DISB.brand(req.params.id);
+  r ? res.json(r) : res.status(404).json({ error: "Brand not found" });
+});
+
+app.get("/api/disb/generic/:id", disbOff, (req, res) => {
+  const r = DISB.generic(req.params.id, { offset: req.query.offset, limit: req.query.limit });
+  r ? res.json(r) : res.status(404).json({ error: "Generic medicine not found" });
+});
+
+app.get("/api/disb/substance/:id", disbOff, (req, res) => {
+  const r = DISB.substance(req.params.id);
+  r ? res.json(r) : res.status(404).json({ error: "Substance not found" });
+});
+
+
+/* ============================================================
+   PHOTO SCAN (optional AI mode, needs ANTHROPIC_API_KEY)
+============================================================ */
+const SCAN_MODEL = process.env.SCAN_MODEL || "claude-sonnet-5-5";
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+// Tiny in-memory rate limit so nobody can drain your API credits
+const scanHits = new Map();
+function scanLimited(ip) {
+  const now = Date.now();
+  const recent = (scanHits.get(ip) || []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  scanHits.set(ip, recent);
+  return recent.length > 6;
 }
 
 const SCAN_PROMPT = `You are reading a photo of a medical prescription for an educational medicine-information website.
@@ -499,64 +665,6 @@ app.post("/api/scan", async (req, res) => {
 // GET /api/scan-config  (tells the page whether the paid AI mode is available)
 app.get("/api/scan-config", (req, res) => res.json({ ai: !!process.env.ANTHROPIC_API_KEY }));
 
-// Free mode: the browser reads the photo with Tesseract.js (no API key, no cost)
-// and sends the raw text lines here. We keep only the lines that look like medicines.
-function matchOcrLines(lines) {
-  const results = [];
-  const seen = new Set();
-  for (const raw of lines.slice(0, 80)) {
-    const line = String(raw || "").slice(0, 200).trim();
-    if (line.length < 3) continue;
-
-    let m = matchMedicine(line, "");
-    if (m.status !== "matched") {
-      m = null;
-      const tokens = normalize(line).split(/[^a-z]+/).filter((t) => t.length >= 5);
-      for (const t of tokens) {
-        const top = closestMedicineNames(t, 1)[0];
-        if (top && similarity(t, normalize(top)) >= 0.75) {
-          m = { status: "possible", via: "fuzzy", suggestions: [top] };
-          break;
-        }
-      }
-    }
-    const looksLikeMed = /^\W*(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops)\b/i.test(line);
-    if (!m && !looksLikeMed) continue; // ignore doctor name, address, etc.
-    if (!m) m = { status: "not_found", via: null };
-
-    const id = m.key || (m.suggestions && m.suggestions[0]) || normalize(line);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    results.push({
-      written: line,
-      genericName: "",
-      strength: (line.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i) || [""])[0],
-      dosage: "",
-      confidence: m.status === "matched" ? "medium" : "low",
-      ...describeMatch(m),
-    });
-  }
-  return results;
-}
-
-// POST /api/scan-text   body: { lines: ["Tab. Dolo 650 mg", ...] }
-app.post("/api/scan-text", (req, res) => {
-  const lines = req.body && req.body.lines;
-  if (!Array.isArray(lines)) return res.status(400).json({ error: "No text received." });
-  res.json({
-    isPrescription: true,
-    notes: "Read on your device with free OCR. It works best on printed text; handwriting is often misread, so double-check every name.",
-    results: matchOcrLines(lines),
-    disclaimer:
-      "Educational information only. Scanned text can be wrong, so check every name against your prescription. Never switch medicines without asking your doctor or pharmacist.",
-  });
-});
-
-// GET /api/alternatives/:name  (used when the user corrects a scanned name)
-app.get("/api/alternatives/:name", (req, res) => {
-  const match = matchMedicine(req.params.name, "");
-  res.json(describeMatch(match));
-});
 
 /* ============================================================
    MEDICINE BARCODE LOOKUP
@@ -623,6 +731,7 @@ app.get("/api/barcode/:code", (req, res) => {
     note: "No medicine in our database is linked to this barcode yet. Try the pack photo (OCR) or search by name.",
   });
 });
+
 
 // Fallback to the SPA for any non-API route
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));

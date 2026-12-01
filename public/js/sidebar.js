@@ -20,6 +20,8 @@
   ];
   var TOOLS = [
     { key: "scan", href: "scan.html", ico: "📄", label: "Scan prescription" },
+    { key: "scanphoto", href: "scan-photo.html", ico: "📷", label: "Scan prescription photo" },
+    { key: "medscan", href: "medicine-scan.html", ico: "🔍", label: "Scan a medicine" },
     { key: "checker", href: "checker.html", ico: "✅", label: "Medicine checker" },
     { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
     { key: "library", href: "medicine-library.html", ico: "📚", label: "Medicine Study Library" },
@@ -66,6 +68,8 @@
   /* ---------- active item + saved count ---------- */
   function activeKey() {
     if (page === "scan.html") return "scan";
+    if (page === "scan-photo.html") return "scanphoto";
+    if (page === "medicine-scan.html") return "medscan";
     if (page === "checker.html") return "checker";
     if (page === "search.html") return "search";
     if (page === "medicine-library.html") return "library";

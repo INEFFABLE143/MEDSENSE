@@ -8,10 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a4d4e">
 <link rel="stylesheet" href="css/brand.css">
+<link rel="stylesheet" href="css/layout.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="js/theme.js"></script>
+<script src="js/install.js"></script>
 <style>
 :root{--ink:#0a2e30;--pine:#0a4d4e;--teal:#0f8a82;--mist:#eaf6f3;--paper:#f6fbfa;--line:#d3e5e1;--muted:#587571;--amber-bg:#fff6e0;--danger-bg:#fde8e8;--good:#1a7f4b;--font-display:"Bricolage Grotesque","Trebuchet MS",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif}
 [data-theme="dark"]{color-scheme:dark;--ink:#e3f1ef;--pine:#8fe3d4;--teal:#19a79d;--mist:#16302f;--paper:#122625;--line:#27433f;--muted:#9ab8b3;--amber-bg:#3a2d10;--danger-bg:#3a1a1a;--good:#5fd38f}
@@ -62,14 +64,12 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
 </style>
 </head>
 <body>
+<script src="js/sidebar.js"></script>
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" width="60" height="60">
   <div><h1>Scan a Medicine</h1><p class="sub">Barcode or pack photo → details from our medicine database</p></div>
 </header>
-<nav>
-  <a href="index.html#home">Diseases</a><a href="index.html#medicines">Medicines</a><a href="index.html#ingredients">Ingredients</a><a href="index.html#compare">Compare</a><a href="index.html#saved">Saved</a><a class="on" href="medicine-scan.html">Scan a Medicine</a><a href="scan.html">Scan Rx</a><a href="checker.html">Checker</a>
-</nav>
 <div class="main">
   <h2>How do you want to scan?</h2>
   <p class="lead">Use the live barcode scanner for the code on the pack, or take a photo of the front of the pack and we will read the name with free on-device OCR. Results are matched against every medicine in this website’s database.</p>
