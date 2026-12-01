@@ -452,7 +452,10 @@ function home(){
     '<a href="#report">Print a report for your doctor →</a></p></div>';
   const HOWTO='<div class="howto" aria-label="How to use this site"><div><b>1. Search</b>Type a symptom, disease or medicine name</div><div><b>2. Open a topic</b>Read common symptoms and listed medicines</div><div><b>3. Check a medicine</b>See uses, precautions and when to seek care</div></div>';
   app.innerHTML=DISCLAIMER+COVERAGE+HOWTO+
-  '<div class="search-top"><input id="q" type="search" placeholder="Search symptoms, diseases or medicines (e.g. fever, high bp, morning sickness)" aria-label="Search" value="'+esc(q)+'"></div>'+
+  '<div class="scan-cta" style="margin:0 0 20px;padding:18px 20px;border-radius:18px;background:linear-gradient(120deg,#0a4d4e,#0f8a82);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">'+
+  '<div><b style="font-family:var(--font-display);font-size:20px">SCAN A MEDICINE</b><p style="margin:4px 0 0;opacity:.92;font-size:14px">Point your camera at the barcode or pack to get details from our database.</p></div>'+
+  '<a href="medicine-scan.html" class="btn" style="background:#fff;color:#0a4d4e;font-weight:700;padding:12px 20px;border-radius:99px;text-decoration:none">Open scanner →</a></div>'+
+  '<div class="search-top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="q" type="search" placeholder="Search symptoms, diseases or medicines (e.g. fever, high bp, morning sickness)" aria-label="Search" value="'+esc(q)+'" style="flex:1;min-width:200px;width:auto"><button type="button" class="btn fav" id="voiceBtn" title="Voice search">🎤 Voice</button></div>'+
   recentHtml()+
   '<div class="stats stats-4"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div><div class="stat"><b>93,905</b><span>Indian brands (DISB)</span></div><div class="stat"><b>8,182</b><span>Companies (DISB)</span></div></div>'+
   '<h2 style="margin-top:4px">Browse by audience</h2><p class="lead">Open any section — data is ready for child care, older adults, pregnancy and veterinary topics.</p>'+
@@ -467,6 +470,18 @@ function home(){
       '<div class="empty-state"><p><b>No match.</b> Try a symptom, condition or medicine name.</p><p>Examples:</p>'+examples.map(e=>'<button type="button" class="chip" data-ex="'+esc(e)+'">'+esc(e)+'</button>').join("")+'</div>';
   };
   draw();
+  var vb=document.getElementById("voiceBtn");
+  if(vb){
+    if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){vb.style.display="none"}
+    else vb.onclick=function(){
+      var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      var r=new SR();r.lang="en-IN";r.interimResults=false;
+      vb.textContent="Listening…";
+      r.onresult=function(ev){q=(ev.results[0][0].transcript||"").trim();document.getElementById("q").value=q;draw();vb.textContent="🎤 Voice"};
+      r.onerror=r.onend=function(){vb.textContent="🎤 Voice"};
+      try{r.start()}catch(e){vb.textContent="🎤 Voice"}
+    };
+  }
   document.getElementById("q").oninput=e=>{q=e.target.value.trim();draw()};
   document.getElementById("chips").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;draw()}};
   document.getElementById("g").onclick=e=>{
