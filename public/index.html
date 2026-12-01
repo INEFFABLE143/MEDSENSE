@@ -2,22 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="theme-color" content="#0a4d4e">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Med Sense - Dashboard</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="img/med-sense-icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a4d4e">
 <link rel="apple-touch-icon" href="img/med-sense-icon.svg">
 <meta property="og:title" content="Med Sense - Medicine, made clear.">
 <meta property="og:image" content="img/med-sense-logo.svg">
 <link rel="stylesheet" href="css/brand.css">
-<link rel="stylesheet" href="css/layout.css">
 <meta name="description" content="Browse diseases and the over-the-counter and common medicines listed for them. Educational information only.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="js/theme.js"></script>
-<script src="js/install.js"></script>
 <style>
   .logo-img{flex:none;width:74px;height:74px;border-radius:22px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
 @media(max-width:750px){.logo-img{width:58px;height:58px}}
@@ -45,15 +43,9 @@ nav a.out{margin-left:auto;border:1.5px solid var(--teal)}
 h2{font-family:var(--font-display);font-size:26px;color:var(--pine);margin:0 0 6px}
 h3{font-family:var(--font-display);font-size:19px;color:var(--pine)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:26px}
-.stats.stats-4{grid-template-columns:repeat(4,1fr)}
 .stat{background:var(--mist);border-radius:18px;padding:16px 20px}
 .stat b{display:block;font-family:var(--font-display);font-size:34px;color:var(--teal)}
 .stat span{color:var(--muted);font-weight:600;font-size:14px}
-.coverage-box{border:1.5px solid var(--teal)!important;background:linear-gradient(135deg,var(--mist),var(--paper))!important}
-[data-theme="dark"] .coverage-box{background:linear-gradient(135deg,#143332,#0f2322)!important;border-color:#19a79d!important}
-[data-theme="dark"] .coverage-box .lead{color:var(--muted)}
-[data-theme="dark"] .coverage-box a{color:#7ff0d0}
-@media(max-width:900px){.stats.stats-4{grid-template-columns:repeat(2,1fr)}}
 input{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;color:var(--ink);background:var(--paper)}
 input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,130,.35);border-color:var(--teal)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
@@ -77,103 +69,6 @@ input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,1
 .btn:hover{background:var(--teal-hover)}
 .btn{margin-right:8px}button.btn{border:0;cursor:pointer;font-size:16px}.btn.fav{background:transparent;color:var(--teal);border:1.5px solid var(--teal);padding:10.5px 20px}.note{font-size:13px;color:var(--muted);margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:700px){.hero{padding:32px 22px 64px}h1{font-size:34px}.main{padding:26px 20px}nav{padding:12px 20px}.stats{grid-template-columns:1fr}nav a.out{margin-left:0}}
-
-
-
-/* How-to strip */
-.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px}
-.howto div{background:var(--mist);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.4}
-.howto b{display:block;font-family:var(--font-display);font-size:14px;color:var(--pine);margin-bottom:2px}
-@media(max-width:700px){.howto{grid-template-columns:1fr}}
-/* Recently viewed */
-.recent{margin:0 0 18px}
-.recent h3{font-family:var(--font-display);font-size:16px;color:var(--pine);margin:0 0 8px}
-.recent-row{display:flex;flex-wrap:wrap;gap:8px}
-.recent-row a{text-decoration:none;background:#fff;border:1.5px solid var(--line);color:var(--pine);font-weight:600;font-size:13px;padding:6px 12px;border-radius:99px}
-.recent-row a:hover{border-color:var(--teal);background:var(--mist)}
-[data-theme="dark"] .recent-row a{background:var(--paper)}
-/* Empty state */
-.empty-state{padding:28px 18px;text-align:center;background:var(--mist);border-radius:18px;border:1.5px dashed var(--line)}
-.empty-state p{margin:0 0 12px;color:var(--muted)}
-.empty-state .chip{margin:4px}
-
-/* Medicine form sections */
-.form-section{margin:22px 0 8px}
-.form-section h3{font-family:var(--font-display);font-size:18px;color:var(--pine);margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line);display:flex;align-items:center;gap:10px}
-.form-section h3 span{font-size:13px;font-weight:600;color:var(--muted);font-family:var(--font-body)}
-.form-section .grid{margin-top:4px}
-
-/* Form filter */
-.form-filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
-/* About page */
-.about-box{max-width:62ch}
-.about-box h3{margin-top:18px}
-.about-box ul{padding-left:18px;line-height:1.7}
-/* Changelog */
-.changelog li{margin:6px 0}
-
-/* Source / trust */
-.source-note{font-size:12px;color:var(--muted);margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
-/* When to seek care */
-.seek-box{margin:16px 0;padding:16px 18px;background:#e8f4ff;border-left:5px solid #1976d2;border-radius:14px}
-.seek-box h3{color:#0d47a1;margin:0 0 6px;font-family:var(--font-display);font-size:16px}
-.seek-box p,.seek-box ul{margin:0;font-size:14px;color:var(--ink)}
-.seek-box ul{padding-left:18px;margin-top:6px}
-[data-theme="dark"] .seek-box{background:#0d2130;border-color:#42a5f5}
-[data-theme="dark"] .seek-box h3{color:#90caf9}
-/* Audience caution banners */
-.caution{margin:12px 0 16px;padding:12px 16px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.45}
-.caution-preg{background:#fce4ec;border:1.5px solid #ec407a;color:#880e4f}
-.caution-vet{background:#fff3e0;border:1.5px solid #ff9800;color:#e65100}
-[data-theme="dark"] .caution-preg{background:#3a1528;border-color:#ec407a;color:#f8bbd0}
-[data-theme="dark"] .caution-vet{background:#3a2a10;border-color:#ff9800;color:#ffcc80}
-/* Share / copy */
-.share-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-.share-row .btn{margin-top:0;padding:8px 14px;font-size:13px}
-.btn.ghost{background:transparent;color:var(--teal);border:1.5px solid var(--teal)}
-.btn.ghost:hover{background:var(--mist)}
-/* Mobile touch targets & spacing */
-@media(max-width:700px){
-  .chip{min-height:40px;padding:8px 14px}
-  .card{padding:14px 16px}
-  .audience-card{padding:16px 12px;min-height:100px}
-  .btn{min-height:44px;display:inline-flex;align-items:center}
-  .facts{grid-template-columns:1fr}
-  .share-row .btn{min-height:40px}
-}
-
-
-.subtitle strong{display:inline-block;font-family:var(--font-display);font-weight:800;font-size:1.05em;color:#7ff0d0;letter-spacing:-.01em}
-.disclaimer-top{margin:0 0 22px;padding:16px 18px;background:var(--amber-bg);border:1.5px solid var(--amber);border-left-width:6px;border-radius:16px;font-size:14px;line-height:1.55;color:var(--ink)}
-.disclaimer-top strong{color:var(--pine)}
-.disclaimer-top ul{margin:8px 0 0 18px;padding:0}
-[data-theme="dark"] .disclaimer-top{background:#3a2d10;border-color:var(--amber);color:var(--ink)}
-.search-top{margin:0 0 18px}
-.search-top input{width:100%;padding:16px 18px;border:2px solid var(--teal);border-radius:16px;font-size:17px;color:var(--ink);background:var(--paper);box-shadow:0 4px 16px -8px rgba(15,138,130,.35)}
-.search-top input:focus{outline:3px solid rgba(15,138,130,.35)}
-
-/* Audience sections */
-.audience-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0 28px}
-.audience-card{display:block;text-decoration:none;color:var(--ink);background:linear-gradient(145deg,var(--mist),#fff);border:1.5px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;transition:.15s}
-.audience-card:hover{border-color:var(--teal);box-shadow:0 10px 24px -14px rgba(10,77,78,.45);transform:translateY(-2px)}
-.audience-card .icon{font-size:28px;margin-bottom:6px}
-.audience-card h3{font-family:var(--font-display);font-size:17px;color:var(--pine);margin:0 0 4px}
-.audience-card p{font-size:13px;color:var(--muted);margin:0}
-/* Feedback */
-.feedback-fab{position:fixed;left:16px;bottom:16px;z-index:50;background:var(--amber);color:#1a1200;font-weight:700;font-size:14px;padding:12px 18px;border-radius:99px;border:0;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
-.feedback-fab:hover{filter:brightness(1.05)}
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:24px;box-shadow:0 30px 60px rgba(0,0,0,.3)}
-.modal h3{font-family:var(--font-display);color:var(--pine);margin-bottom:8px}
-.stars{display:flex;gap:8px;margin:12px 0 16px}
-.stars button{background:none;border:0;font-size:28px;cursor:pointer;opacity:.35;padding:0}
-.stars button.on,.stars button:hover{opacity:1}
-.modal textarea{width:100%;min-height:90px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;resize:vertical;margin-bottom:12px}
-.modal .row{display:flex;gap:10px;justify-content:flex-end}
-.modal .btn{margin-top:0}
-[data-theme="dark"] .modal{background:#0f2322;color:var(--ink)}
-[data-theme="dark"] .audience-card{background:linear-gradient(145deg,#123432,#0f2322)}
-
 .theme-toggle{position:fixed;right:16px;bottom:16px;z-index:50;width:auto!important;padding:10px 18px!important;border-radius:99px!important;font-size:14px!important;background:var(--pine)!important;color:#fff!important;box-shadow:0 8px 24px rgba(0,0,0,.3)!important}
 [data-theme="dark"]{color-scheme:dark;--ink:#e3f1ef;--pine:#8fe3d4;--teal:#19a79d;--teal-hover:#5fd3c6;--mist:#16302f;--paper:#122625;--line:#27433f;--muted:#9ab8b3;--amber-bg:#3a2d10;--danger-bg:#3a1a1a;--good:#5fd38f}
 [data-theme="dark"] body{background:radial-gradient(900px 500px at 8% -10%,#0d3a35 0%,transparent 60%),radial-gradient(800px 500px at 100% 0%,#1d1d4a 0%,transparent 55%),#0b1615}
@@ -190,8 +85,8 @@ input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,1
 [data-theme="dark"] .detail:last-child,[data-theme="dark"] .box.warn{border-color:#8a6a1c}
 [data-theme="dark"] .detail:last-child strong{color:#f5c15a}
 [data-theme="dark"] .disclaimer{border-color:#2f5550}
-[data-theme="dark"] button:not(.chip):not(.theme-toggle):not(.ghost):not(.fav):not(.feedback-fab){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
-
+[data-theme="dark"] button:not(.chip):not(.theme-toggle){background:linear-gradient(120deg,#0a6b66,#0f8a82)}
+[data-theme="dark"] .btn{background:#0f8a82}
 
 
 /* ---- dark theme polish + input visibility fixes ---- */
@@ -250,398 +145,147 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
  a{text-decoration:none}
 }
 [data-theme="dark"] button.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d}
-
-/* ---- dark theme button fixes (ghost/outline buttons, rate FAB, stars) ---- */
-[data-theme="dark"] .btn.ghost,[data-theme="dark"] button.btn.ghost,[data-theme="dark"] .btn.fav,[data-theme="dark"] a.btn.fav{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
-[data-theme="dark"] .btn.ghost:hover,[data-theme="dark"] .btn.fav:hover{background:#16302f!important}
-[data-theme="dark"] .feedback-fab{background:#f5a524!important;color:#1a1200!important}
-[data-theme="dark"] .stars button{background:none!important;color:#f5a524!important}
-[data-theme="dark"] .modal .btn[style*="transparent"]{background:transparent!important;color:#7ff0d0!important;border:1.5px solid #19a79d!important}
-[data-theme="dark"] .btn,[data-theme="dark"] button.btn{background:#0b7f78}
-[data-theme="dark"] .btn:hover{background:#0f948b}
-
-/* ---- mobile: stat cards must never push outside their box ---- */
-.stat{min-width:0}
-.stat b{overflow-wrap:anywhere}
-@media(max-width:700px){.stat{padding:14px 14px}.stat b{font-size:26px}.stat span{font-size:13px}.coverage-box{padding:14px!important}}
 </style>
 </head>
 <body>
-<script src="js/sidebar.js"></script>
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
-  <div class="hero-text"><h1>Med Sense</h1><p class="subtitle"><strong>Educate medicines in one stop</strong> — clear, practical information on diseases and common medicines</p></div>
+  <div class="hero-text"><h1>Med Sense</h1><p class="subtitle">Dashboard: browse every disease and medicine in one place</p></div>
   <svg class="pulse" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true"><path class="pulse-line" pathLength="1" vector-effect="non-scaling-stroke" d="M0 40 H190 L212 40 L228 14 L248 62 L268 6 L286 40 H600"/></svg>
 </header>
+<nav id="nav"></nav>
 <div class="print-only printhead" id="ph"></div><div class="main" id="app"><p class="lead">Loading...</p></div><div class="print-only notes"><b>Notes / questions for my doctor</b><i></i><i></i><i></i><i></i><i></i></div>
 <footer class="site-footer">
   <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
   <img class="brand-logo is-dark" src="img/med-sense-logo-dark.svg" alt="" aria-hidden="true" width="168" height="46">
-  <small data-build="2026-11-29-v3">Educational information only. Not a substitute for advice from a doctor or pharmacist. Coverage: Med Sense study data + Indian Drug Directory (C-DAC DISB: 93,905 brands · 10,303 generics · 3,283 substances · 8,182 manufacturers).</small>
+  <small>Educational information only. Not a substitute for advice from a doctor or pharmacist.</small>
 </footer>
 </div>
 <script>
 const API_BASE="";
-let D={},M={},IG={},cat="All",q="";
+let D={},M={},cat="All",q="";
 let F={d:[],m:[]};try{const x=JSON.parse(localStorage.getItem("medsense-favs"));if(x&&Array.isArray(x.d)&&Array.isArray(x.m))F=x}catch(e){}
 const isF=(t,n)=>F[t].includes(n);
 function togF(t,n){F[t]=isF(t,n)?F[t].filter(x=>x!==n):[...F[t],n];try{localStorage.setItem("medsense-favs",JSON.stringify(F))}catch(e){}}
 const favBtn=(t,n)=>'<button type="button" class="btn fav" id="fv">'+(isF(t,n)?"♥ Saved":"♡ Save")+'</button> ';
 const favWire=(t,n)=>{document.getElementById("fv").onclick=()=>{togF(t,n);document.getElementById("fv").textContent=isF(t,n)?"♥ Saved":"♡ Save";bar(t==="d"?"home":"med")}};
 const card=(n,small,p,t)=>'<a class="card" href="#'+(t==="d"?"d":"m")+'/'+enc(n)+'"><small>'+esc(small)+'</small><h3>'+(isF(t,n)?"♥ ":"")+esc(n)+'</h3><p>'+esc(p)+'</p></a>';
-const app=document.getElementById("app");
+const app=document.getElementById("app"),nav=document.getElementById("nav");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const enc=encodeURIComponent;
-const NOTE='<p class="note">Educational information only. Med Sense does not diagnose, prescribe, or replace a doctor or pharmacist. Always check the label and get professional advice.</p>';
-function bar(on){if(window.msSideSync)window.msSideSync()}
-
-const SYNONYMS={
-  "stomach pain":"abdominal pain indigestion gastritis",
-  "tummy pain":"abdominal pain indigestion",
-  "high bp":"hypertension blood pressure",
-  "high blood pressure":"hypertension",
-  "sugar":"diabetes",
-  "blood sugar":"diabetes",
-  "itchy dog":"canine atopic dermatitis flea",
-  "dog itch":"canine atopic dermatitis flea",
-  "cat pee":"feline lower urinary",
-  "morning sickness":"nausea vomiting pregnancy",
-  "throwing up":"vomiting nausea gastroenteritis",
-  "runny nose":"cold rhinitis allergy",
-  "blocked nose":"cold rhinitis",
-  "sore throat":"cold infection",
-  "ear ache":"ear infection otitis",
-  "earache":"ear infection otitis",
-  "itchy skin":"eczema dermatitis allergy",
-  "joint pain":"osteoarthritis musculoskeletal",
-  "back pain":"musculoskeletal low back",
-  "cant sleep":"insomnia sleep",
-  "can't sleep":"insomnia sleep",
-  "constipation":"constipation hard stools",
-  "diarrhoea":"diarrhoea diarrhea loose stools",
-  "diarrhea":"diarrhoea diarrhea",
-  "fever child":"fever children paediatric",
-  "baby fever":"fever children",
-  "worm":"threadworm pinworm anthelmintic",
-  "flea":"flea infestation veterinary",
-  "tick":"tick veterinary",
-  "heartburn":"heartburn acid reflux pregnancy",
-  "piles":"haemorrhoids hemorrhoids",
-  "uti":"urinary tract infection",
-  "bp":"hypertension blood pressure",
-  "asthma child":"childhood asthma wheeze",
-  "wheeze":"asthma bronchiolitis"
-};
-function expandQuery(q){
-  let s=q.toLowerCase().trim();
-  if(!s)return [];
-  const extra=[];
-  for(const [k,v] of Object.entries(SYNONYMS)){if(s.includes(k)||k.includes(s))extra.push(...v.split(/\s+/))}
-  return [...new Set(s.split(/[\s,;]+/).filter(t=>t.length>1).concat(extra))];
-}
-
-
-function sourceNote(kind){
-  return '<p class="source-note">Educational summary from Med Sense data · Last reviewed: Nov 2026 · Not a substitute for a doctor or pharmacist. Always check the product label.</p>';
-}
-function cautionBanner(cat){
-  if(cat==="Pregnancy")return '<div class="caution caution-preg">Pregnancy: Medicines and doses can affect both parent and baby. Confirm every medicine with your obstetrician or midwife before use.</div>';
-  if(cat==="Veterinary")return '<div class="caution caution-vet">Veterinary only: Human medicines are not automatically safe for animals. Use products and doses prescribed by a veterinarian for the correct species.</div>';
-  return '';
-}
-function seekCare(cat, name){
-  const general='<div class="seek-box"><h3>When to seek care</h3><ul><li>Symptoms are severe, sudden, or getting worse quickly</li><li>You are unsure whether a medicine is suitable</li><li>There is high fever, breathing difficulty, chest pain, confusion, or uncontrolled bleeding</li><li>A child, older adult, or pregnant person is affected and you are worried</li></ul><p style="margin-top:8px">This site does not diagnose or prescribe. Speak to a doctor or pharmacist.</p></div>';
-  if(cat==="Pregnancy")return '<div class="seek-box"><h3>When to seek care in pregnancy</h3><ul><li>Severe headache, visual changes, sudden swelling, or reduced baby movements</li><li>Vaginal bleeding, fluid leak, or regular painful contractions</li><li>Fever, burning urination, or inability to keep fluids down</li><li>Any medicine question — confirm with your maternity team</li></ul></div>';
-  if(cat==="Veterinary")return '<div class="seek-box"><h3>When to see a vet</h3><ul><li>Pet cannot urinate, is in severe pain, or is collapsing</li><li>Persistent vomiting, bloody diarrhoea, or refusal to eat</li><li>Difficulty breathing, seizures, or suspected poisoning</li><li>Before giving any human medicine to an animal</li></ul></div>';
-  if(cat==="Child Care")return '<div class="seek-box"><h3>When to seek care for a child</h3><ul><li>Under 3 months with any fever, or fever lasting more than 2–3 days</li><li>Breathing difficulty, blue lips, unusual drowsiness, or rash that does not fade</li><li>Persistent vomiting, no wet nappies, or signs of dehydration</li><li>You are worried — trust your instincts and get checked</li></ul></div>';
-  if(cat==="Aged Care")return '<div class="seek-box"><h3>When to seek care</h3><ul><li>Sudden confusion, falls, chest pain, or breathing difficulty</li><li>New incontinence, inability to pass urine, or severe dizziness</li><li>Medicine side effects that interfere with daily life</li><li>Multiple medicines — ask a pharmacist or doctor to review them</li></ul></div>';
-  return general;
-}
-function shareSheet(kind, name){
-  const url = location.origin + location.pathname + '#' + (kind==='d'?'d/':'m/') + encodeURIComponent(name);
-  return '<div class="share-row no-print"><button type="button" class="btn ghost" data-copy="'+esc(url)+'">Copy link</button><button type="button" class="btn ghost" onclick="window.print()">Print</button></div>';
-}
-function wireShare(){
-  document.querySelectorAll('[data-copy]').forEach(b=>{
-    b.onclick=async()=>{
-      try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy link',1500)}
-      catch(e){prompt('Copy this link:', b.dataset.copy)}
-    };
-  });
-}
-
-
-const RECENT_KEY="ms_recent";
-function pushRecent(kind,name){
-  try{
-    let list=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");
-    list=list.filter(x=>!(x.kind===kind&&x.name===name));
-    list.unshift({kind,name,at:Date.now()});
-    list=list.slice(0,8);
-    localStorage.setItem(RECENT_KEY,JSON.stringify(list));
-  }catch(e){}
-}
-function recentHtml(){
-  try{
-    const list=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");
-    if(!list.length)return"";
-    return '<div class="recent"><h3>Recently viewed</h3><div class="recent-row">'+
-      list.map(x=>'<a href="#'+(x.kind==="d"?"d":"m")+'/'+enc(x.name)+'">'+esc(x.name)+'</a>').join("")+
-      '</div></div>';
-  }catch(e){return""}
-}
-function shareSheet(kind,name){
-  const url=location.origin+location.pathname+"#"+(kind==="d"?"d/":"m/")+encodeURIComponent(name);
-  const text="Med Sense (educational): "+name+" — "+url;
-  return '<div class="share-row no-print">'+
-    '<button type="button" class="btn ghost" data-copy="'+esc(url)+'">Copy link</button>'+
-    '<button type="button" class="btn ghost" data-share="'+esc(text)+'" data-url="'+esc(url)+'">Share</button>'+
-    '<button type="button" class="btn ghost" onclick="window.print()">Print</button>'+
-    '</div>';
-}
-function wireShare(){
-  document.querySelectorAll("[data-copy]").forEach(b=>{
-    b.onclick=async()=>{
-      try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copied";setTimeout(()=>b.textContent="Copy link",1500)}
-      catch(e){prompt("Copy this link:",b.dataset.copy)}
-    };
-  });
-  document.querySelectorAll("[data-share]").forEach(b=>{
-    b.onclick=async()=>{
-      const text=b.dataset.share,url=b.dataset.url;
-      if(navigator.share){
-        try{await navigator.share({title:"Med Sense",text,url})}catch(e){}
-      }else{
-        const wa="https://wa.me/?text="+encodeURIComponent(text);
-        window.open(wa,"_blank","noopener");
-      }
-    };
-  });
-}
-
+const NOTE='<p class="note"><b>Educational information only.</b> Med Sense does not diagnose disease, prescribe medication, or replace advice from a doctor or pharmacist. Always check the physical package label and leaflet. If you are unsure, pregnant, breastfeeding, or taking other medicines, ask a healthcare professional. In an emergency call your local emergency number.</p>';
+function bar(on){nav.innerHTML='<a href="#home" class="'+(on==="home"?"on":"")+'">Diseases</a><a href="#medicines" class="'+(on==="med"?"on":"")+'">Medicines</a><a href="#ingredients" class="'+(on==="ing"?"on":"")+'">Ingredients</a><a href="#compare" class="'+(on==="cmp"?"on":"")+'">Compare</a><a href="#saved" class="'+(on==="saved"?"on":"")+'">Saved ('+(F.d.length+F.m.length)+')</a><a href="medicine-scan.html"'+(on==="ms"?" class=\"on\"":"")+'>Scan a Medicine</a><a href="scan.html">Scan Rx</a><a class="out" href="checker.html">Open Checker</a>'}
 function home(){
   bar("home");
   const cats=["All",...new Set(Object.values(D).map(d=>d.category))].sort((a,b)=>a==="All"?-1:b==="All"?1:a.localeCompare(b));
-  const audiences=[
-    {id:"Child Care",title:"Child Care",desc:"Paediatric fever, colds, diarrhoea and more",icon:"🧒"},
-    {id:"Aged Care",title:"Aged People",desc:"Joints, blood pressure, sleep and UTIs",icon:"👴"},
-    {id:"Pregnancy",title:"Pregnant Women",desc:"Nausea, anaemia, heartburn and support",icon:"🤰"},
-    {id:"Veterinary",title:"Animals / Vet",desc:"Fleas, worms, diarrhoea and pet care",icon:"🐾"}
-  ];
-  const DISCLAIMER='<div class="disclaimer-top" role="note"><strong>Educational information only.</strong> Med Sense does not diagnose disease, prescribe medication, or replace advice from a qualified doctor or pharmacist. Always read the product label and follow professional guidance — especially for children, older adults, pregnancy, and animals. If symptoms are severe or you are unsure, seek care promptly.</div>';
-  const ingCount=(IG&&typeof IG==="object")?Object.keys(IG).length:0;
-  const COVERAGE='<div class="box coverage-box" id="coverage-panel" style="margin:0 0 18px;padding:16px 18px">'+
-    '<h3 style="margin:0 0 8px">🇮🇳 What Med Sense covers</h3>'+
-    '<p class="lead" style="margin:0 0 12px">Study notes on this site, plus live lookup of India\'s official Common Drug Codes (C-DAC DISB) and U.S. FDA labels.</p>'+
-    '<p style="margin:0 0 8px;font-weight:700;font-size:13px;color:var(--pine)">Med Sense study data</p>'+
-    '<div class="stats stats-4" style="margin:0 0 14px">'+
-      '<div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div>'+
-      '<div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div>'+
-      '<div class="stat"><b>'+(cats.length-1)+'</b><span>Categories</span></div>'+
-      '<div class="stat"><b>'+ingCount+'</b><span>Ingredients</span></div>'+
-    '</div>'+
-    '<p style="margin:0 0 8px;font-weight:700;font-size:13px;color:var(--pine)">Indian Drug Directory (C-DAC DISB)</p>'+
-    '<div class="stats stats-4" style="margin:0 0 12px">'+
-      '<div class="stat"><b>93,905</b><span>Brands</span></div>'+
-      '<div class="stat"><b>10,303</b><span>Generics</span></div>'+
-      '<div class="stat"><b>3,283</b><span>Substances</span></div>'+
-      '<div class="stat"><b>8,182</b><span>Manufacturers</span></div>'+
-    '</div>'+
-    '<p style="margin:0;font-size:13px;line-height:1.55"><b>Sources:</b> Med Sense educational summaries · Medicine Study Library (NLEM 2022 study notes) · <a href="drug-directory.html">Indian Drug Directory</a> from C-DAC DISB v1.25 (NRCeS, CC BY 4.0) · live U.S. FDA labels via openFDA. '+
-    '<a href="#report">Print a report for your doctor →</a></p></div>';
-  const HOWTO='<div class="howto" aria-label="How to use this site"><div><b>1. Search</b>Type a symptom, disease or medicine name</div><div><b>2. Open a topic</b>Read common symptoms and listed medicines</div><div><b>3. Check a medicine</b>See uses, precautions and when to seek care</div></div>';
-  app.innerHTML=DISCLAIMER+COVERAGE+HOWTO+
-  '<div class="search-top"><input id="q" type="search" placeholder="Search symptoms, diseases or medicines (e.g. fever, high bp, morning sickness)" aria-label="Search" value="'+esc(q)+'"></div>'+
-  recentHtml()+
-  '<div class="stats stats-4"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div><div class="stat"><b>93,905</b><span>Indian brands (DISB)</span></div><div class="stat"><b>8,182</b><span>Companies (DISB)</span></div></div>'+
-  '<h2 style="margin-top:4px">Browse by audience</h2><p class="lead">Open any section — data is ready for child care, older adults, pregnancy and veterinary topics.</p>'+
-  '<div class="audience-grid">'+audiences.map(a=>'<a class="audience-card" href="#home" data-aud="'+esc(a.id)+'"><div class="icon">'+a.icon+'</div><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc)+'</p></a>').join("")+'</div>'+
+  app.innerHTML='<div class="stats"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Medicines</span></div><div class="stat"><b>'+(cats.length-1)+'</b><span>Categories</span></div></div>'+
+  '<div class="scan-cta" style="margin:0 0 20px;padding:18px 20px;border-radius:18px;background:linear-gradient(120deg,#0a4d4e,#0f8a82);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">'+
+  '<div><b style="font-family:var(--font-display);font-size:20px">SCAN A MEDICINE</b><p style="margin:4px 0 0;opacity:.92;font-size:14px">Point your camera at the barcode or pack to get details from our database.</p></div>'+
+  '<a href="medicine-scan.html" class="btn" style="background:#fff;color:#0a4d4e;font-weight:700;padding:12px 20px;border-radius:99px;text-decoration:none">Open scanner →</a></div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="q" type="search" placeholder="Search by symptom, disease or medicine (e.g. fever, cough)" aria-label="Search" value="'+esc(q)+'" style="flex:1;min-width:200px"><button type="button" class="btn fav" id="voiceBtn" title="Voice search">🎤 Voice</button></div>'+
   '<div class="chips" id="chips"></div><div class="grid" id="g"></div>'+NOTE;
   const draw=()=>{
     document.getElementById("chips").innerHTML=cats.map(c=>'<button class="chip '+(c===cat?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join("");
-    const toks=typeof expandQuery==="function"?expandQuery(q):q.toLowerCase().split(/[\s,;]+/).filter(t=>t.length>1);
+    const toks=q.toLowerCase().split(/[\s,;]+/).filter(t=>t.length>1);
     const list=Object.entries(D).filter(([n,d])=>cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
-    const examples=["fever","high bp","morning sickness","itchy dog","ear ache","constipation"];
-    document.getElementById("g").innerHTML=list.length?list.map(([n,d,c])=>card(n,d.category+(toks.length>1?" · "+c+"/"+toks.length+" match":""),d.symptoms.slice(0,80)+(d.symptoms.length>80?"...":""),"d")).join(""):
-      '<div class="empty-state"><p><b>No match.</b> Try a symptom, condition or medicine name.</p><p>Examples:</p>'+examples.map(e=>'<button type="button" class="chip" data-ex="'+esc(e)+'">'+esc(e)+'</button>').join("")+'</div>';
+    document.getElementById("g").innerHTML=list.map(([n,d,c])=>card(n,d.category+(toks.length>1?" · "+c+"/"+toks.length+" match":""),d.symptoms.slice(0,80)+(d.symptoms.length>80?"...":""),"d")).join("")||'<p class="lead">No match. Try another word or clear the category.</p>';
   };
   draw();
   document.getElementById("q").oninput=e=>{q=e.target.value.trim();draw()};
   document.getElementById("chips").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;draw()}};
-  document.getElementById("g").onclick=e=>{
-    const ex=e.target.closest("[data-ex]");
-    if(ex){q=ex.dataset.ex;document.getElementById("q").value=q;draw()}
-  };
-  const ag=document.querySelector(".audience-grid");
-  if(ag)ag.onclick=e=>{
-    const a=e.target.closest("[data-aud]");
-    if(a){cat=a.dataset.aud;q="";document.getElementById("q").value="";draw();const chips=document.getElementById("chips");if(chips)scrollTo(0,chips.offsetTop-20)}
-  };
-  const qi=document.getElementById("q");if(qi&&!q)setTimeout(()=>qi.focus(),80);
+  var vb=document.getElementById("voiceBtn");
+  if(vb){
+    if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){vb.style.display="none"}
+    else vb.onclick=function(){
+      var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+      var r=new SR();r.lang="en-IN";r.interimResults=false;
+      vb.textContent="Listening…";
+      r.onresult=function(ev){q=(ev.results[0][0].transcript||"").trim();document.getElementById("q").value=q;draw();vb.textContent="🎤 Voice"};
+      r.onerror=r.onend=function(){vb.textContent="🎤 Voice"};
+      try{r.start()}catch(e){vb.textContent="🎤 Voice"}
+    };
+  }
 }
 function disease(n){
   const d=D[n];if(!d)return home();
-  pushRecent("d",n);
   bar("home");
   app.innerHTML='<a class="back" href="#home">Back to diseases</a><span class="tags"><a href="#home" style="pointer-events:none">'+esc(d.category)+'</a></span><h2 style="margin-top:10px">'+esc(n)+'</h2>'+
-  cautionBanner(d.category)+
   '<div class="box"><h3>Common symptoms</h3><p>'+esc(d.symptoms)+'</p></div>'+warnBox(d)+
   '<div class="box"><h3>Medicines commonly listed ('+d.medicines.length+')</h3><div class="tags">'+d.medicines.map(m=>M[m]?'<a href="#m/'+enc(m)+'">'+esc(m)+'</a>':'<a href="#home" style="pointer-events:none">'+esc(m)+'</a>').join("")+'</div></div>'+
-  seekCare(d.category,n)+
-  shareSheet('d',n)+
-  favBtn("d",n)+PB+'<a class="btn" href="checker.html?disease='+enc(n)+'">Check a medicine for '+esc(n)+'</a>'+
-  sourceNote('disease')+NOTE;
-  favWire("d",n);wireShare();scrollTo(0,0);
+  favBtn("d",n)+PB+shareReportBtns(n)+'<a class="btn" href="checker.html?disease='+enc(n)+'">Check a medicine for '+esc(n)+'</a>'+NOTE;
+  favWire("d",n);
+  var sb=document.getElementById("shareBtn");
+  if(sb)sb.onclick=function(){
+    var url=location.href;
+    if(navigator.share)navigator.share({title:n,text:(d.symptoms||n),url:url}).catch(function(){});
+    else{try{navigator.clipboard.writeText(url);sb.textContent="Link copied";setTimeout(function(){sb.textContent="Share"},1500)}catch(e){prompt("Copy this link:",url)}}
+  };
+  scrollTo(0,0);
 }
 function meds(){
   bar("med");
-  // Normalize messy form strings into clean section buckets
-  function bucket(form){
-    const f=(form||"").toLowerCase();
-    if(/vet|spot-on|pour-on|animal/.test(f)) return "Veterinary forms";
-    if(/inject|vaccine/.test(f)) return "Injections";
-    if(/inhaler|inhalation/.test(f)) return "Inhalers";
-    if(/nasal\s*spray|throat spray|\bspray\b/.test(f) && !/cream|gel|lotion/.test(f)) return "Sprays";
-    if(/eye\s*drop|ear\s*drop|\bdrops\b/.test(f)) return "Drops";
-    if(/cream|ointment|gel|lotion|balm|shampoo|mouthwash|topical|paste/.test(f) && !/tablet|capsule|syrup|inject/.test(f.split("/")[0])) return "Creams, gels & topicals";
-    if(/syrup|suspension|solution|liquid|sachet|powder|granule|ors|rehydration|effervescent/.test(f) && !/^tablet/.test(f.trim())) {
-      if(/powder|sachet|granule/.test(f) && !/syrup|tablet|capsule/.test(f)) return "Powders & sachets";
-      return "Syrups & liquids";
-    }
-    if(/capsule|cap\b/.test(f) && !/^tablet/.test(f.trim())) return "Capsules";
-    if(/tablet|tab\b|chewable|dispersible|gummy|lozenge|suppository/.test(f)) return "Tablets";
-    if(/powder|sachet|granule/.test(f)) return "Powders & sachets";
-    return "Other forms";
-  }
-  const ORDER=["Tablets","Capsules","Syrups & liquids","Drops","Sprays","Inhalers","Injections","Creams, gels & topicals","Powders & sachets","Veterinary forms","Other forms"];
-  app.innerHTML='<h2>All medicines</h2><p class="lead">Med Sense study medicines (grouped by form) plus live search across India\'s Common Drug Codes (C-DAC DISB: 93,905 brands, 10,303 generics, 3,283 substances). DISB results always credit C-DAC as the source.</p>'+
-  '<div class="search-top"><input id="mq" type="search" placeholder="Search Med Sense or Indian Drug Directory (e.g. paracetamol, dolo, amlodipine)" aria-label="Search medicines"></div>'+
-  '<div id="form-jump" class="form-filters" style="margin-bottom:8px"></div>'+
-  '<div id="disb-meds" style="display:none;margin:0 0 18px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff)"></div>'+
-  '<div id="g"></div>'+NOTE;
-  let disbTimer=null;
-  function renderDisb(d,term){
-    const box=document.getElementById("disb-meds");
-    if(!box)return;
-    if(!d){box.style.display="none";box.innerHTML="";return}
-    const brands=(d.brands&&d.brands.items)||[];
-    const generics=(d.generics&&d.generics.items)||[];
-    const substances=(d.substances&&d.substances.items)||[];
-    const total=((d.brands&&d.brands.total)||0)+((d.generics&&d.generics.total)||0)+((d.substances&&d.substances.total)||0);
-    if(!total){box.style.display="none";box.innerHTML="";return}
-    function chip(href,label,sub){
-      return '<a class="chip" style="text-decoration:none;display:inline-block" href="'+href+'" title="'+esc(sub||"")+'">'+esc(label)+'</a>';
-    }
-    let h='<h3 style="margin:0 0 6px;font-size:16px">🇮🇳 Indian Drug Directory (C-DAC DISB)</h3>'+
-      '<p class="lead" style="margin:0 0 10px">'+total+' match'+(total===1?"":"es")+' in India\'s Common Drug Codes. Source: Drug Information Service Bundle (DISB) by NRCeS, C-DAC Pune (CC BY 4.0).</p>';
-    if(substances.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Active substances</p><div class="tags">'+substances.map(s=>chip("drug-directory.html#substance/"+encodeURIComponent(s.id),s.name)).join("")+'</div>';
-    if(generics.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Generic medicines</p><div class="tags">'+generics.map(g=>chip("drug-directory.html#generic/"+encodeURIComponent(g.id),g.name,g.form||"")).join("")+'</div>';
-    if(brands.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Brands</p><div class="tags">'+brands.map(b=>chip("drug-directory.html#brand/"+encodeURIComponent(b.id),b.brand+" ("+b.manufacturer+")",b.medicine||"")).join("")+'</div>';
-    h+='<p style="margin:12px 0 0;font-size:13px"><a href="drug-directory.html?q='+encodeURIComponent(term)+'">See all results in the Indian Drug Directory →</a></p>';
-    box.innerHTML=h;
-    box.style.display="block";
-  }
-  async function fetchDisb(term){
-    if(!term||term.length<2){renderDisb(null);return}
-    try{
-      const r=await fetch(API_BASE+"/api/disb/search?q="+encodeURIComponent(term)+"&limit=12");
-      if(!r.ok){renderDisb(null);return}
-      renderDisb(await r.json(),term);
-    }catch(e){renderDisb(null)}
-  }
-  const draw=(s)=>{
-    const q=(s||"").toLowerCase();
-    const groups={};
-    Object.entries(M).forEach(([n,m])=>{
-      if(q && !(n+m.purpose+m.ingredient+(m.form||"")).toLowerCase().includes(q)) return;
-      const b=bucket(m.form);
-      (groups[b]=groups[b]||[]).push([n,m]);
-    });
-    ORDER.forEach(b=>{(groups[b]||[]).sort((a,c)=>a[0].localeCompare(c[0]))});
-    const present=ORDER.filter(b=>groups[b]&&groups[b].length);
-    document.getElementById("form-jump").innerHTML=present.map(b=>'<a class="chip" href="#sec-'+enc(b)+'" style="text-decoration:none">'+esc(b)+' <small>('+groups[b].length+')</small></a>').join("")+
-      (q?'<button type="button" class="chip" id="clear-mq">Clear search</button>':'');
-    if(!present.length){
-      document.getElementById("g").innerHTML=q
-        ? '<div class="empty-state"><p><b>No Med Sense match.</b> Check Indian Drug Directory results above, try another name, or clear search.</p></div>'
-        : '<div class="empty-state"><p><b>No match.</b> Try another name or clear search.</p></div>';
-    } else {
-      document.getElementById("g").innerHTML=present.map(b=>{
-        const items=groups[b].map(([n,m])=>'<a class="card" href="#m/'+enc(n)+'"><small>'+esc(m.form)+'</small><h3>'+esc(n)+'</h3><p>'+esc(m.purpose)+'</p></a>').join("");
-        return '<section class="form-section" id="sec-'+esc(b)+'"><h3>'+esc(b)+' <span>'+groups[b].length+' medicine'+(groups[b].length===1?"":"s")+'</span></h3><div class="grid">'+items+'</div></section>';
-      }).join("");
-    }
-    const clr=document.getElementById("clear-mq");
-    if(clr)clr.onclick=()=>{document.getElementById("mq").value="";draw("");fetchDisb("")};
-    clearTimeout(disbTimer);
-    disbTimer=setTimeout(()=>fetchDisb(s||""),220);
-  };
-  draw("");
-  document.getElementById("mq").oninput=e=>draw(e.target.value.trim());
-}
-
-function libBox(l){
-  if(!l)return"";
-  const nl=l.nlem2022Membership==="listed"?"Listed in NLEM 2022":l.nlem2022Membership==="not_listed"?"Not in NLEM 2022":"Not verified yet";
-  const rx=l.rxnorm&&l.rxnorm.rxcui?"RxCUI "+l.rxnorm.rxcui:"Not reviewed yet";
-  return '<div class="box"><h3>Medicine Study Library</h3>'+(l.therapeuticClass?'<p><b>Class:</b> '+esc(l.therapeuticClass)+'</p>':'')+(l.mechanismOfAction?'<p><b>How it works:</b> '+esc(l.mechanismOfAction)+'</p>':'')+'<p><b>NLEM 2022:</b> '+esc(nl)+' &middot; <b>RxNorm ID:</b> '+esc(rx)+'</p><p class="lead">Source: Medicine Study Library'+(l.nlem2022Membership==="unverified"?' (study notes, not yet verified against official references)':'')+'. <a href="medicine-library.html">Open the library</a></p></div>';
+  app.innerHTML='<h2>All medicines</h2><p class="lead">Tap a medicine for uses, precautions and side effects.</p><input id="mq" type="search" placeholder="Search medicines or purpose" aria-label="Search medicines"><div class="grid" id="g" style="margin-top:18px"></div>'+NOTE;
+  const draw=s=>{document.getElementById("g").innerHTML=Object.entries(M).filter(([n,m])=>(n+m.purpose+m.ingredient).toLowerCase().includes(s)).sort().map(([n,m])=>'<a class="card" href="#m/'+enc(n)+'"><small>'+esc(m.form)+'</small><h3>'+esc(n)+'</h3><p>'+esc(m.purpose)+'</p></a>').join("")||'<p class="lead">No match.</p>'};
+  draw("");document.getElementById("mq").oninput=e=>draw(e.target.value.trim().toLowerCase());
 }
 function medicine(n){
   const m=M[n];if(!m)return meds();
-  pushRecent("m",n);
   bar("med");
-  const used=Object.entries(D).filter(([k,d])=>d.medicines.includes(n)).map(([k,d])=>({name:k,cat:d.category}));
+  const used=Object.entries(D).filter(([k,d])=>d.medicines.includes(n)).map(([k])=>k);
   const F=[["Uses","uses"],["Age guidance","age"],["Precautions","precautions"],["Side effects","sideEffects"],["Interactions","interactions"],["With food","food"],["Availability","status"]];
-  // Determine dominant category for caution
-  const cats=used.map(u=>u.cat);
-  const cautionCat = cats.includes("Pregnancy")?"Pregnancy":cats.includes("Veterinary")?"Veterinary":cats.includes("Child Care")?"Child Care":cats.includes("Aged Care")?"Aged Care":"";
-  app.innerHTML='<a class="back" href="#medicines">Back to medicines</a><h2>'+esc(n)+'</h2><p class="lead">'+[m.form,m.ingredient].filter(Boolean).map(esc).join(' &middot; ')+'</p>'+
-  cautionBanner(cautionCat)+
-  '<p>'+favBtn("m",n)+PB+'<a class="btn fav" href="#compare/'+enc(n)+'">Compare</a><a class="btn" href="checker.html?medicine='+enc(n)+'">Check this medicine</a></p>'+
-  shareSheet('m',n)+
-  '<div class="box"><h3>Purpose</h3><p>'+esc(m.purpose)+'</p></div>'+(typeof ingBox==="function"?ingBox(m):'')+
-  '<div class="facts">'+F.filter(([t,k])=>m[k]).map(([t,k])=>'<div class="box"><h3>'+t+'</h3><p>'+esc(m[k])+'</p></div>').join("")+'</div>'+
+  app.innerHTML='<a class="back" href="#medicines">Back to medicines</a><h2>'+esc(n)+'</h2><p class="lead">'+esc(m.form)+' &middot; '+esc(m.ingredient)+'</p>'+
+  safetyBadges(m)+
+  '<p>'+favBtn("m",n)+PB+shareReportBtns(n)+'<a class="btn fav" href="#compare/'+enc(n)+'">Compare</a><a class="btn" href="checker.html?medicine='+enc(n)+'">Check this medicine</a></p>'+
+  '<div class="box"><h3>Purpose</h3><p>'+esc(m.purpose)+'</p></div>'+ingBox(m)+
+  '<div class="facts">'+F.map(([t,k])=>m[k]?'<div class="box"><h3>'+t+'</h3><p>'+esc(m[k])+'</p></div>':'').join("")+'</div>'+
   (m.warning?'<div class="box warn"><h3>Warning</h3><p>'+esc(m.warning)+'</p></div>':'')+
-  (used.length?'<div class="box"><h3>Listed for these conditions</h3><div class="tags">'+used.map(u=>'<a href="#d/'+enc(u.name)+'">'+esc(u.name)+' <small style="opacity:.7">('+esc(u.cat)+')</small></a>').join("")+'</div></div>':'')+
-  (m.library?libBox(m.library):'')+
-  '<div id="disb-detail"></div>'+
-  seekCare(cautionCat,n)+
-  sourceNote('medicine')+NOTE;
-  favWire("m",n);wireShare();scrollTo(0,0);
-  // Live Indian Drug Directory matches for this medicine (source: C-DAC DISB)
-  (async function(){
-    const box=document.getElementById("disb-detail");
-    if(!box)return;
-    try{
-      const r=await fetch(API_BASE+"/api/disb/search?q="+encodeURIComponent(n)+"&limit=10");
-      if(!r.ok)return;
-      const d=await r.json();
-      const brands=(d.brands&&d.brands.items)||[];
-      const generics=(d.generics&&d.generics.items)||[];
-      const substances=(d.substances&&d.substances.items)||[];
-      const total=((d.brands&&d.brands.total)||0)+((d.generics&&d.generics.total)||0)+((d.substances&&d.substances.total)||0);
-      if(!total)return;
-      function chip(href,label,sub){
-        return '<a class="chip" style="text-decoration:none;display:inline-block" href="'+href+'" title="'+esc(sub||"")+'">'+esc(label)+'</a>';
-      }
-      let h='<div class="box"><h3>🇮🇳 Indian Drug Directory (C-DAC DISB)</h3>'+
-        '<p class="lead">'+total+' related entr'+(total===1?"y":"ies")+' in India\'s Common Drug Codes. Source: Drug Information Service Bundle (DISB) by NRCeS, C-DAC Pune (CC BY 4.0).</p>';
-      if(substances.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Active substances</p><div class="tags">'+substances.map(s=>chip("drug-directory.html#substance/"+encodeURIComponent(s.id),s.name)).join("")+'</div>';
-      if(generics.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Generic medicines</p><div class="tags">'+generics.map(g=>chip("drug-directory.html#generic/"+encodeURIComponent(g.id),g.name,g.form||"")).join("")+'</div>';
-      if(brands.length) h+='<p style="margin:8px 0 4px;font-weight:600;font-size:13px">Brands</p><div class="tags">'+brands.map(b=>chip("drug-directory.html#brand/"+encodeURIComponent(b.id),b.brand+" ("+b.manufacturer+")",b.medicine||"")).join("")+'</div>';
-      h+='<p style="margin:12px 0 0;font-size:13px"><a href="drug-directory.html?q='+encodeURIComponent(n)+'">See all results in the Indian Drug Directory →</a></p></div>';
-      box.innerHTML=h;
-    }catch(e){}
-  })();
+  sameIngredientAlts(n)+
+  (used.length?'<div class="box"><h3>Listed for these conditions</h3><div class="tags">'+used.map(k=>'<a href="#d/'+enc(k)+'">'+esc(k)+'</a>').join("")+'</div></div>':'')+
+  (m.officialUrl?'<div class="box"><h3>Official / regulator link</h3><p><a href="'+esc(m.officialUrl)+'" target="_blank" rel="noopener">Open source page</a> <span class="meta">(external)</span></p></div>':'')+
+  NOTE;
+  favWire("m",n);
+  var sb=document.getElementById("shareBtn");
+  if(sb)sb.onclick=function(){
+    var url=location.href, title=n+" — Med Sense";
+    if(navigator.share){navigator.share({title:title,text:m.purpose||title,url:url}).catch(function(){})}
+    else{try{navigator.clipboard.writeText(url);sb.textContent="Link copied";setTimeout(function(){sb.textContent="Share"},1500)}catch(e){prompt("Copy this link:",url)}}
+  };
+  scrollTo(0,0);
 }
-
 function saved(){
   bar("saved");const ds=F.d.filter(n=>D[n]),ms=F.m.filter(n=>M[n]);
   app.innerHTML='<h2>Saved</h2><p class="lead">Your saved diseases and medicines. They are stored in this browser only.</p>'+(ds.length||ms.length?(ds.length?'<h3>Diseases</h3><div class="grid" style="margin:10px 0 22px">'+ds.map(n=>card(n,D[n].category,D[n].symptoms.slice(0,80),"d")).join("")+'</div>':'')+(ms.length?'<h3>Medicines</h3><div class="grid" style="margin-top:10px">'+ms.map(n=>card(n,M[n].form,M[n].purpose,"m")).join("")+'</div>':''):'<p class="lead">Nothing saved yet. Open a disease or medicine and tap Save.</p>')+NOTE;
   scrollTo(0,0);
 }
+let IG={};
 const PB='<button type="button" class="btn fav no-print" onclick="print()">🖨️ Print</button>';
+
+function safetyBadges(m){
+  var b=[];
+  if(m.notForUnder!=null&&m.notForUnder>0)b.push('<span class="badge low">Not for under '+esc(m.notForUnder)+'</span>');
+  if(m.pregnancy)b.push('<span class="badge medium">Pregnancy: check first</span>');
+  if(m.allergies&&m.allergies.length)b.push('<span class="badge">Allergy watch: '+esc(m.allergies.join(", "))+'</span>');
+  if(m.status&&/prescription/i.test(m.status))b.push('<span class="badge low">Prescription only</span>');
+  return b.length?'<p style="margin:8px 0">'+b.join(" ")+'</p>':'';
+}
+function sameIngredientAlts(name){
+  var m=M[name];if(!m||!(m.actives&&m.actives.length))return "";
+  var key=(m.actives||[]).map(function(a){return String(a).toLowerCase()}).sort().join("|");
+  var alts=Object.keys(M).filter(function(n){
+    if(n===name)return false;
+    var a=M[n].actives||[];
+    return a.length&&a.map(function(x){return String(x).toLowerCase()}).sort().join("|")===key;
+  });
+  if(!alts.length)return '<div class="box"><h3>Same-ingredient alternatives</h3><p class="lead">None listed in this database. Ask your pharmacist about generics of '+esc(m.ingredient||name)+'.</p></div>';
+  return '<div class="box"><h3>Same-ingredient alternatives</h3><div class="tags">'+alts.map(function(n){return '<a href="#m/'+enc(n)+'">'+esc(n)+'</a>'}).join("")+'</div></div>';
+}
+function shareReportBtns(title,url){
+  var u=url||(location.origin+location.pathname+location.hash);
+  return '<button type="button" class="btn fav no-print" id="shareBtn">Share</button> '+
+    '<a class="btn fav no-print" href="mailto:feedback@medsense.local?subject='+enc("Report: "+title)+'&body='+enc("I found a possible error about: "+title+"\\n\\nPage: "+u+"\\n\\nWhat is wrong:\\n")+'">Report wrong info</a> ';
+}
+
 addEventListener("beforeprint",()=>{document.getElementById("ph").innerHTML='<img class="print-logo" src="img/med-sense-logo.svg" alt="Med Sense"><b style="font-size:20px">Med Sense · Medicine information report</b><br>Date: '+new Date().toLocaleDateString()+' &nbsp; Name: ____________________ &nbsp; Age: ______<br><small>Educational information only. Prepared to discuss with a doctor or pharmacist.</small>'});
 const warnBox=d=>(d.warningSigns&&d.warningSigns.length)?'<div class="redflag"><h3>🚨 Warning signs: get medical help</h3><ul>'+d.warningSigns.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="em">Emergency? Call your local emergency number (112 in India).</p></div>':'';
 const EX=[[/inhaler/i,"propellant (HFA) or a lactose carrier powder"],[/injection/i,"water for injection, buffers, tonicity agents, a preservative"],[/nasal/i,"purified water, buffers, a preservative such as benzalkonium chloride"],[/drops/i,"sterile water or oil base, buffers, tonicity agents, a preservative or preservative-free"],[/^(?!.*nasal).*spray/i,"propellant or solvent, fragrance-free carrier"],[/capsule/i,"gelatin or HPMC shell, fillers, magnesium stearate, colourants"],[/tablet/i,"fillers (lactose, microcrystalline cellulose), binders (starch, povidone), disintegrants (croscarmellose), lubricant (magnesium stearate), film coat (HPMC, titanium dioxide)"],[/syrup|suspension|liquid|juice/i,"water, sweeteners (sucrose, sorbitol), preservatives (sodium benzoate or parabens), flavours, colours, thickeners (xanthan gum)"],[/gel|cream|ointment|lotion|balm/i,"base (water, petrolatum or liquid paraffin), emulsifiers, thickeners (carbomer), preservatives, fragrance"],[/powder|sachet/i,"sugar or sweeteners, flavours, anti-caking agent"],[/lozenge/i,"sugar or isomalt, flavours, colours"],[/shampoo/i,"surfactants, water, preservatives, fragrance"],[/mouthwash/i,"water, ethanol or glycerin, flavour, sweetener, colour"]];
@@ -682,242 +326,15 @@ function compare(v){
   };
   [0,1,2].forEach(i=>document.getElementById("c"+i).onchange=out);out();scrollTo(0,0);
 }
-
-function doctorReport(){
-  bar("home");
-  const savedD=F.d.filter(n=>D[n]);
-  const savedM=F.m.filter(n=>M[n]);
-  let recent=[];
-  try{recent=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]")}catch(e){}
-  const recentD=recent.filter(x=>x.kind==="d"&&D[x.name]).map(x=>x.name);
-  const recentM=recent.filter(x=>x.kind==="m"&&M[x.name]).map(x=>x.name);
-  const diseaseOpts=[...new Set([...savedD,...recentD, ...Object.keys(D)])].slice(0,80);
-  const medOpts=[...new Set([...savedM,...recentM, ...Object.keys(M)])].slice(0,120);
-
-  app.innerHTML='<a class="back no-print" href="#home">Back</a>'+
-    '<h2>Report for my doctor</h2>'+
-    '<p class="lead no-print">Fill in what you want to discuss, pick topics from Med Sense, then print or save as PDF to hand over at your visit. Nothing is uploaded — it stays on this device.</p>'+
-    '<div class="disclaimer-top no-print"><strong>Educational handout only.</strong> This is not a medical record, prescription, or diagnosis. Your doctor decides treatment.</div>'+
-    '<div class="box no-print" style="margin-bottom:16px">'+
-      '<div class="form-grid" style="display:grid;gap:12px;grid-template-columns:1fr 1fr">'+
-        '<label>Name (optional)<br><input id="rp-name" type="text" placeholder="Your name" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></label>'+
-        '<label>Age<br><input id="rp-age" type="number" min="0" max="120" placeholder="Years" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></label>'+
-        '<label>Date<br><input id="rp-date" type="date" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></label>'+
-        '<label>Sex / other (optional)<br><input id="rp-sex" type="text" placeholder="e.g. female, prefer not to say" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></label>'+
-      '</div>'+
-      '<label style="display:block;margin-top:12px">Symptoms / reason for visit<br><textarea id="rp-sym" rows="3" placeholder="What is bothering you and for how long?" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></textarea></label>'+
-      '<label style="display:block;margin-top:12px">Other medicines / allergies / conditions<br><textarea id="rp-other" rows="2" placeholder="Current medicines, allergies, pregnancy, long-term conditions…" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></textarea></label>'+
-      '<label style="display:block;margin-top:12px">Questions for the doctor<br><textarea id="rp-q" rows="2" placeholder="What do you want to ask?" style="width:100%;padding:8px;border:1.5px solid var(--line);border-radius:8px"></textarea></label>'+
-      '<div style="margin-top:14px"><b>Conditions to include</b> <span style="opacity:.7;font-size:13px">(saved and recently viewed are checked first)</span></div>'+
-      '<div id="rp-dlist" class="tags" style="margin-top:8px;max-height:160px;overflow:auto"></div>'+
-      '<div style="margin-top:14px"><b>Medicines to include</b></div>'+
-      '<div id="rp-mlist" class="tags" style="margin-top:8px;max-height:160px;overflow:auto"></div>'+
-      '<p style="margin-top:16px" class="no-print">'+
-        '<button type="button" class="btn" id="rp-build">Build report</button> '+
-        '<button type="button" class="btn fav" id="rp-print" disabled>🖨️ Print / Save as PDF</button>'+
-      '</p>'+
-    '</div>'+
-    '<div id="rp-out"></div>'+NOTE;
-
-  const dlist=document.getElementById("rp-dlist");
-  const mlist=document.getElementById("rp-mlist");
-  dlist.innerHTML=diseaseOpts.map(n=>{
-    const on=savedD.includes(n)||recentD.includes(n);
-    return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0;font-size:13px"><input type="checkbox" data-d="'+esc(n)+'"'+(on?" checked":"")+'> '+esc(n)+'</label>';
-  }).join("");
-  mlist.innerHTML=medOpts.map(n=>{
-    const on=savedM.includes(n)||recentM.includes(n);
-    return '<label style="display:inline-flex;align-items:center;gap:6px;margin:4px 8px 4px 0;font-size:13px"><input type="checkbox" data-m="'+esc(n)+'"'+(on?" checked":"")+'> '+esc(n)+'</label>';
-  }).join("");
-
-  const dateEl=document.getElementById("rp-date");
-  try{dateEl.value=new Date().toISOString().slice(0,10)}catch(e){}
-
-  function build(){
-    const name=(document.getElementById("rp-name").value||"").trim();
-    const age=(document.getElementById("rp-age").value||"").trim();
-    const date=(document.getElementById("rp-date").value||"").trim();
-    const sex=(document.getElementById("rp-sex").value||"").trim();
-    const sym=(document.getElementById("rp-sym").value||"").trim();
-    const other=(document.getElementById("rp-other").value||"").trim();
-    const questions=(document.getElementById("rp-q").value||"").trim();
-    const ds=[...document.querySelectorAll("#rp-dlist input:checked")].map(x=>x.dataset.d);
-    const ms=[...document.querySelectorAll("#rp-mlist input:checked")].map(x=>x.dataset.m);
-    const out=document.getElementById("rp-out");
-
-    let h='<div class="printhead" style="padding:0 0 12px;border-bottom:2px solid var(--pine);margin-bottom:14px">'+
-      '<img class="print-logo" src="img/med-sense-logo.svg" alt="Med Sense" style="height:40px"><br>'+
-      '<b style="font-size:20px">Med Sense · Report for my doctor</b><br>'+
-      '<small>Educational handout only — not a diagnosis, prescription, or medical record. Prepared to discuss with a doctor or pharmacist.</small>'+
-      '</div>';
-
-    h+='<div class="box"><h3>Patient summary</h3><table class="patient-table" style="width:100%"><tbody>'+
-      '<tr><td><b>Name</b></td><td>'+esc(name||"____________________")+'</td></tr>'+
-      '<tr><td><b>Age</b></td><td>'+esc(age||"______")+(age?" years":"")+'</td></tr>'+
-      '<tr><td><b>Date</b></td><td>'+esc(date||new Date().toLocaleDateString())+'</td></tr>'+
-      (sex?'<tr><td><b>Other</b></td><td>'+esc(sex)+'</td></tr>':'')+
-      '</tbody></table></div>';
-
-    h+='<div class="box"><h3>Symptoms / reason for visit</h3><p>'+esc(sym||"(not filled in)")+'</p></div>';
-    if(other) h+='<div class="box"><h3>Other medicines, allergies & conditions</h3><p>'+esc(other)+'</p></div>';
-    if(questions) h+='<div class="box"><h3>Questions for the doctor</h3><p>'+esc(questions)+'</p></div>';
-
-    if(ds.length){
-      h+='<h3 style="margin-top:18px">Conditions reviewed on Med Sense</h3>';
-      ds.forEach(n=>{
-        const d=D[n]; if(!d)return;
-        h+='<div class="box"><h3>'+esc(n)+' <small style="font-weight:500;opacity:.75">('+esc(d.category)+')</small></h3>'+
-          '<p><b>Common symptoms:</b> '+esc(d.symptoms||"")+'</p>'+
-          (d.warningSigns&&d.warningSigns.length?'<p><b>Warning signs:</b> '+esc(d.warningSigns.join("; "))+'</p>':'')+
-          (d.medicines&&d.medicines.length?'<p><b>Medicines listed on Med Sense:</b> '+esc(d.medicines.join(", "))+'</p>':'')+
-          (d.note?'<p><b>Note:</b> '+esc(d.note)+'</p>':'')+
-          '</div>';
-      });
-    }
-
-    if(ms.length){
-      h+='<h3 style="margin-top:18px">Medicines reviewed on Med Sense</h3>';
-      ms.forEach(n=>{
-        const m=M[n]; if(!m)return;
-        const lib=m.library;
-        h+='<div class="box"><h3>'+esc(n)+'</h3>'+
-          '<p>'+[m.form,m.ingredient].filter(Boolean).map(esc).join(" · ")+'</p>'+
-          (m.purpose?'<p><b>Purpose:</b> '+esc(m.purpose)+'</p>':'')+
-          (m.uses?'<p><b>Uses:</b> '+esc(m.uses)+'</p>':'')+
-          (m.age?'<p><b>Age guidance:</b> '+esc(m.age)+'</p>':'')+
-          (m.precautions?'<p><b>Precautions:</b> '+esc(m.precautions)+'</p>':'')+
-          (m.sideEffects?'<p><b>Side effects:</b> '+esc(m.sideEffects)+'</p>':'')+
-          (m.interactions?'<p><b>Interactions:</b> '+esc(m.interactions)+'</p>':'')+
-          (m.warning?'<p><b>Warning:</b> '+esc(m.warning)+'</p>':'')+
-          (lib?'<p><b>Study library:</b> '+[lib.therapeuticClass, lib.nlem2022Membership==="listed"?"NLEM 2022 listed":lib.nlem2022Membership==="not_listed"?"Not in NLEM 2022":"NLEM not verified"].filter(Boolean).map(esc).join(" · ")+'</p>':'')+
-          '</div>';
-      });
-    }
-
-    h+='<div class="box notes" style="margin-top:18px"><h3>Doctor / pharmacist notes</h3>'+
-      '<p style="border-bottom:1px solid #ccc;min-height:28px;margin:8px 0"></p>'.repeat(6)+
-      '</div>';
-
-    h+='<div class="box" style="margin-top:14px;font-size:13px">'+
-      '<p><b>Coverage of Med Sense (for reference)</b></p>'+
-      '<p>'+Object.keys(D).length+' diseases · '+Object.keys(M).length+' Med Sense medicines · '+Object.keys(IG).length+' ingredients · '+
-      'Indian Drug Directory (C-DAC DISB): 93,905 brands, 10,303 generics, 3,283 substances, 8,182 manufacturers · live U.S. FDA labels via openFDA.</p>'+
-      '<p style="margin-top:8px">Educational information only. Always confirm with the product label and a qualified professional. Data from C-DAC DISB is CC BY 4.0 (NRCeS, C-DAC Pune).</p>'+
-      '</div>';
-
-    out.innerHTML=h;
-    document.getElementById("rp-print").disabled=false;
-    out.scrollIntoView({behavior:"smooth",block:"start"});
-  }
-
-  document.getElementById("rp-build").onclick=build;
-  document.getElementById("rp-print").onclick=()=>{
-    if(!document.getElementById("rp-out").innerHTML.trim()) build();
-    window.print();
-  };
-  scrollTo(0,0);
-}
-
-function about(){
-  bar("home");
-  app.innerHTML='<a class="back" href="#home">Back</a><h2>About Med Sense</h2><div class="about-box">'+
-  '<p class="lead">Medicine, made clear. An educational site for diseases, symptoms and common medicines.</p>'+
-  '<div class="disclaimer-top"><strong>What this site is not.</strong> Med Sense does not diagnose conditions, prescribe treatment, or replace a doctor, pharmacist or veterinarian.</div>'+
-  '<h3>Where the information comes from</h3><ul>'+
-  '<li>Core disease and medicine notes curated for learning and everyday reference</li>'+
-  '<li>Medicine Study Library aligned with themes from India\'s NLEM 2022 (study material; verify against official sources)</li>'+
-  '<li><a href="drug-directory.html">Indian Drug Directory</a>: 93,905 brands, 10,303 generic medicines and 3,283 active substances from the Drug Information Service Bundle (DISB v1.25, Common Drug Codes for India) by NRCeS, C-DAC Pune. Content is CC BY 4.0; contains SNOMED CT terms used under the SNOMED CT Affiliate License for India. Brand names belong to their owners.</li>'+
-  '<li>Live U.S. openFDA drug-label lookup when a name is not in our own data</li>'+
-  '</ul>'+
-  '<h3>Who it is for</h3><p>Students, carers, and anyone who wants clearer plain-language context before speaking to a professional. Sections exist for child care, older adults, pregnancy support and veterinary topics — always with extra caution banners.</p>'+
-  '<h3>Doctor visit report</h3><p>Build a printable handout from your saved topics and notes: <a href="#report">Report for my doctor</a>.</p>'+
-  '<h3>Last data update</h3><p>November 2026. Mechanisms, audience sections and medicines were expanded; empty library fields were filled with educational summaries.</p>'+
-  '<p style="margin-top:16px"><a class="btn" href="#changelog">What\'s new</a> <a class="btn ghost" href="#home">Back to dashboard</a></p>'+
-  sourceNote("about")+NOTE+
-  '</div>';
-  scrollTo(0,0);
-}
-function changelog(){
-  bar("home");
-  app.innerHTML='<a class="back" href="#home">Back</a><h2>What\'s new</h2><div class="about-box changelog"><ul>'+
-  '<li><b>Nov 2026 — Indian Drug Directory:</b> 93,905 brands, 10,303 generics and 3,283 substances from C-DAC\'s DISB, searchable in the directory, search page, checker, Medicine Study Library and the dashboard Medicines section (live search + detail cards; source always credited as C-DAC DISB)</li>'+
-  '<li><b>Nov 2026 — Doctor report:</b> Build a printable handout (name, age, symptoms, selected conditions & medicines, questions) to discuss with a doctor — nothing is uploaded</li>'+
-  '<li><b>Nov 2026 — Coverage panel:</b> Dashboard shows Med Sense + DISB counts (brands, generics, substances, manufacturers) under the disclaimer</li>'+
-  '<li><b>Nov 2026 — Audience sections:</b> Child Care, Aged Care, Pregnancy and Veterinary with dedicated diseases and medicines</li>'+
-  '<li><b>Search:</b> Everyday phrases (high bp, morning sickness, itchy dog…) map to topics</li>'+
-  '<li><b>Safety:</b> Page-top disclaimer, when-to-seek-care boxes, pregnancy and vet caution banners</li>'+
-  '<li><b>Library:</b> Mechanism summaries filled; source notes on cards</li>'+
-  '<li><b>Scanner:</b> Clear examples of prescription lines the tool accepts</li>'+
-  '<li><b>UX:</b> Search first, how-to strip, recently viewed, share sheet, form filters, keyboard shortcuts</li>'+
-  '</ul><p style="margin-top:16px"><a class="btn" href="#about">About & sources</a></p>'+NOTE+'</div>';
-  scrollTo(0,0);
-}
-
 function route(){
   const h=location.hash.slice(1),i=h.indexOf("/"),k=i<0?h:h.slice(0,i),v=i<0?"":decodeURIComponent(h.slice(i+1));
-  if(k==="d")disease(v);else if(k==="m")medicine(v);else if(k==="medicines")meds();else if(k==="saved")saved();else if(k==="ingredients")ingredients();else if(k==="i")ingredient(v);else if(k==="compare")compare(v);else if(k==="report")doctorReport();else if(k==="about")about();else if(k==="changelog")changelog();else home();
+  if(k==="d")disease(v);else if(k==="m")medicine(v);else if(k==="medicines")meds();else if(k==="saved")saved();else if(k==="ingredients")ingredients();else if(k==="i")ingredient(v);else if(k==="compare")compare(v);else home();
 }
 const get=(api,file)=>fetch(API_BASE+api).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>fetch("data/"+file).then(r=>r.json()));
 Promise.all([get("/api/diseases-all","diseases.json"),get("/api/medicines-all","medicines.json"),get("/api/ingredients-all","ingredients.json")])
- .then(([d,m,g])=>{D=d;M=m;IG=g;route();addEventListener("hashchange",route);
-document.addEventListener("keydown",function(e){
-  const tag=(e.target&&e.target.tagName||"").toLowerCase();
-  if(tag==="input"||tag==="textarea"||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==="/" ){e.preventDefault();const q=document.getElementById("q")||document.getElementById("mq");if(q){q.focus();q.select()}}
-  if(e.key==="Escape"){const q=document.getElementById("q")||document.getElementById("mq");if(q&&document.activeElement===q){q.value="";q.dispatchEvent(new Event("input"));q.blur()}}
-});
-})
+ .then(([d,m,g])=>{D=d;M=m;IG=g;route();addEventListener("hashchange",route)})
  .catch(()=>{app.innerHTML='<p class="lead">Could not load data. Please refresh, or start the server with <b>npm start</b>.</p>'});
-
-/* Rate & Suggest feature */
-(function(){
-  if(document.getElementById("feedback-fab"))return;
-  const fab=document.createElement("button");
-  fab.id="feedback-fab";
-  fab.className="feedback-fab";
-  fab.type="button";
-  fab.textContent="Rate & Suggest";
-  document.body.appendChild(fab);
-  let rating=0;
-  fab.onclick=function(){
-    if(document.getElementById("fb-backdrop"))return;
-    const bd=document.createElement("div");
-    bd.id="fb-backdrop";
-    bd.className="modal-backdrop";
-    bd.innerHTML='<div class="modal" role="dialog" aria-labelledby="fb-title">'+
-      '<h3 id="fb-title">Rate Med Sense & share ideas</h3>'+
-      '<p class="lead" style="margin:0 0 8px">How useful is the site? Tap a star, then tell us what would make it better.</p>'+
-      '<div class="stars" id="fb-stars">'+[1,2,3,4,5].map(n=>'<button type="button" data-r="'+n+'" aria-label="'+n+' stars">★</button>').join("")+'</div>'+
-      '<textarea id="fb-idea" placeholder="Your suggestions: more medicines, better filters, new languages..."></textarea>'+
-      '<div class="row"><button type="button" class="btn" id="fb-cancel" style="background:transparent;color:var(--teal);border:1.5px solid var(--teal)">Cancel</button>'+
-      '<button type="button" class="btn" id="fb-send">Send feedback</button></div></div>';
-    document.body.appendChild(bd);
-    const stars=bd.querySelectorAll("#fb-stars button");
-    stars.forEach(b=>b.onclick=()=>{rating=+b.dataset.r;stars.forEach(s=>s.classList.toggle("on",+s.dataset.r<=rating))});
-    bd.querySelector("#fb-cancel").onclick=()=>bd.remove();
-    bd.onclick=e=>{if(e.target===bd)bd.remove()};
-    bd.querySelector("#fb-send").onclick=()=>{
-      const idea=(document.getElementById("fb-idea").value||"").trim();
-      if(!rating && !idea){alert("Please choose a rating or write a suggestion.");return}
-      const entry={rating,idea,at:new Date().toISOString()};
-      try{
-        const list=JSON.parse(localStorage.getItem("ms_feedback")||"[]");
-        list.push(entry);
-        localStorage.setItem("ms_feedback",JSON.stringify(list));
-      }catch(e){}
-      bd.innerHTML='<div class="modal"><h3>Thank you!</h3><p class="lead">Your rating'+(rating?" ("+rating+"/5)":"")+' and ideas help improve Med Sense. You can send more anytime.</p><div class="row"><button type="button" class="btn" id="fb-ok">Close</button></div></div>';
-      bd.querySelector("#fb-ok").onclick=()=>bd.remove();
-    };
-  };
-})();
-
 </script>
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  });
-}
-</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(function(){})}</script>
 </body>
 </html>
