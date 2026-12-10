@@ -1,0 +1,41 @@
+/* Med Sense — visual effects inspired by React Bits (vanilla JS versions).
+   Aurora hero, split/blur text, spotlight + tilt cards, fade-in, count-up, click sparks. */
+
+/* Aurora hero background */
+.hero .fx-aurora{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.hero .fx-aurora.on{opacity:.85}
+.hero>:not(.fx-aurora):not(.pulse){position:relative;z-index:1}
+.hero .pulse{z-index:1}
+
+/* Split text title */
+.fx-split .ch{display:inline-block;opacity:0;transform:translateY(.45em);filter:blur(6px);animation:fx-rise .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*38ms + 120ms)}
+.fx-split .sp{display:inline-block;width:.28em}
+@keyframes fx-rise{to{opacity:1;transform:none;filter:none}}
+
+/* Blur-in subtitle */
+.fx-blur{animation:fx-blur .9s ease-out .45s both}
+@keyframes fx-blur{from{opacity:0;filter:blur(8px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
+
+/* Spotlight cards */
+.fx-spot{position:relative;isolation:isolate}
+.fx-spot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(15,138,130,.16),transparent 65%)}
+.fx-spot:hover::before{opacity:1}
+[data-theme="dark"] .fx-spot::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(127,240,208,.14),transparent 65%)}
+
+/* Tilt cards */
+.fx-tilt{transition:transform .25s ease,box-shadow .25s ease,border-color .15s;transform-style:preserve-3d;will-change:transform}
+
+/* Fade-in on scroll */
+.fx-in{opacity:0;transform:translateY(14px)}
+.fx-in.shown{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+
+/* Click sparks */
+.fx-spark-layer{position:fixed;inset:0;pointer-events:none;z-index:9999}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-split .ch,.fx-blur{animation:none;opacity:1;transform:none;filter:none}
+  .fx-in{opacity:1;transform:none}
+  .hero .fx-aurora,.fx-spark-layer{display:none}
+}
+@media print{.fx-aurora,.fx-spark-layer{display:none!important}.fx-in,.fx-split .ch{opacity:1!important;transform:none!important;filter:none!important}}
