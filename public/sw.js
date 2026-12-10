@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v9";
+const CACHE = "medsense-v10";
 const ASSETS = [
   "./",
   "./index.html",
@@ -23,6 +23,10 @@ const ASSETS = [
   "./js/suggest.js",
   "./js/fdacard.js",
   "./js/effects.js",
+  "./js/features.js",
+  "./js/tools.js",
+  "./tools.html",
+  "./img/apple-touch-icon.png",
   "./data/diseases.json",
   "./data/medicines.json",
   "./data/ingredients.json",
