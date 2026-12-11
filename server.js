@@ -746,6 +746,8 @@ app.get("/api/barcode/:code", (req, res) => {
 });
 
 // Fallback to the SPA for any non-API route
+require("./push")(app);
+
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use((req, res) => {

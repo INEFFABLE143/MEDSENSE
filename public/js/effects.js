@@ -174,6 +174,7 @@
   function scan(scope) {
     scope.querySelectorAll(SPOT).forEach(function (el) { enhanceCard(el); fadeIn(el); });
     scope.querySelectorAll(".stat b").forEach(countUp);
+    scope.querySelectorAll(".tabs .chip").forEach(fadeIn);
   }
   function init() {
     var hero = document.querySelector(".hero");

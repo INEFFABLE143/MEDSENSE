@@ -14,10 +14,10 @@
     b.onclick = function () {
       document.querySelectorAll(".tabs .chip").forEach(function (x) { x.classList.toggle("on", x === b); });
       document.querySelectorAll(".tool").forEach(function (t) { t.classList.toggle("on", t.id === b.dataset.t); });
-      if (b.dataset.t === "rem" && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
     };
   });
-  var start = location.hash.slice(1); if (start) { var t = document.querySelector('.tabs [data-t="' + start + '"]'); if (t) t.click(); }
+  function fromHash() { var t = document.querySelector('.tabs [data-t="' + location.hash.slice(1) + '"]'); if (t) t.click(); }
+  fromHash(); addEventListener("hashchange", fromHash);
 
   // 1. Cheaper alternatives
   function alt() {
@@ -37,15 +37,17 @@
   function drawRem() {
     var r = load(RK);
     $("remout").innerHTML = r.map(function (x, i) { return '<div class="box item"><span><b>' + esc(x.t) + "</b> — " + esc(x.n) + '</span><button data-i="' + i + '">Remove</button></div>'; }).join("") || '<p class="hint">No reminders yet.</p>';
-    $("remout").querySelectorAll("button").forEach(function (b) { b.onclick = function () { var r = load(RK); r.splice(+b.dataset.i, 1); save(RK, r); drawRem(); }; });
+    $("remout").querySelectorAll("button").forEach(function (b) { b.onclick = function () { var r = load(RK); r.splice(+b.dataset.i, 1); save(RK, r); drawRem(); syncRem(); }; });
   }
   $("remadd").onclick = function () {
     var n = $("remn").value.trim(), t = $("remt").value; if (!n || !t) return;
     var r = load(RK); r.push({ n: n, t: t }); r.sort(function (a, b) { return a.t < b.t ? -1 : 1; }); save(RK, r);
-    $("remn").value = ""; drawRem();
+    $("remn").value = ""; drawRem(); syncRem();
   };
-  var fired = {};
+  function syncRem() { if (window.MSPush) MSPush.syncReminders(load(RK)); }
+  var fired = {}, pushOn = false;
   setInterval(function () {
+    if (pushOn) return;
     var d = new Date(), now = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
     load(RK).forEach(function (x) {
       var key = d.toDateString() + x.t + x.n; if (x.t !== now || fired[key]) return; fired[key] = 1;
@@ -54,6 +56,28 @@
       else alert("⏰ " + msg);
     });
   }, 20000);
+
+  // Notifications
+  function drawNotify() {
+    if (!window.MSPush) return;
+    MSPush.status().then(function (st) {
+      pushOn = st === "on";
+      var msg = { on: "✅ Notifications are on. Your reminders will arrive even when Med Sense is closed.",
+        off: "Notifications are off.", blocked: "Notifications are blocked. Allow them for this site in your browser settings.",
+        "ios-install": "On iPhone: tap Share → Add to Home Screen, open Med Sense from the home screen, then turn notifications on (iOS 16.4 or later).",
+        unsupported: "This browser doesn't support notifications." }[st];
+      $("nstatus").textContent = msg;
+      $("non").hidden = st !== "off"; $("noff").hidden = st !== "on";
+      document.querySelector(".bell").classList.toggle("live", pushOn);
+    });
+  }
+  $("non").onclick = function () {
+    $("non").disabled = true; $("nstatus").textContent = "Turning on…";
+    MSPush.enable().then(function () { return MSPush.syncReminders(load(RK)); })
+      .catch(function (e) { alert(e.message); }).then(function () { $("non").disabled = false; drawNotify(); });
+  };
+  $("noff").onclick = function () { MSPush.disable().then(drawNotify); };
+  drawNotify();
 
   // 3. Medicine cabinet
   var CK = "medsense-cabinet";

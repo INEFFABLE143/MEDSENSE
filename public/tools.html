@@ -58,6 +58,12 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 .opt.ok{border-color:#1f9d55;background:#e3f8ea}.opt.no{border-color:#d64545;background:#fde8e8}
 [data-theme="dark"] .opt.ok{background:#123a24}[data-theme="dark"] .opt.no{background:#3a1a1a}
 .expired{border-color:#d64545}.soon{border-color:var(--amber)}
+.notify-card{text-align:center;padding:28px 20px}
+.notify-card .row{justify-content:center}
+.bell{font-size:52px;display:inline-block;transform-origin:50% 8%;animation:ring 2.6s ease-in-out infinite}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}64%{transform:rotate(16deg)}70%{transform:rotate(-14deg)}76%{transform:rotate(10deg)}82%{transform:rotate(-6deg)}88%{transform:rotate(3deg)}}
+.bell.live{filter:drop-shadow(0 0 14px rgba(127,240,208,.8))}
+@media (prefers-reduced-motion:reduce){.bell{animation:none}}
 </style>
 <link rel="stylesheet" href="css/effects.css">
 <script src="js/effects.js" defer></script>
@@ -81,6 +87,7 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
   <button class="chip" data-t="rem">⏰ Reminders</button>
   <button class="chip" data-t="cab">🗄️ Medicine cabinet</button>
   <button class="chip" data-t="quiz">🎓 Student quiz</button>
+  <button class="chip" data-t="notify">🔔 Notifications</button>
 </div>
 
 <section class="tool on" id="alt">
@@ -92,7 +99,7 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 
 <section class="tool" id="rem">
   <h2>Dose reminders</h2>
-  <p class="lead">Add your medicines and times. Med Sense shows a notification when a dose is due while the site or installed app is open.</p>
+  <p class="lead">Add your medicines and times. Turn on notifications (🔔 tab) to get them even when Med Sense is closed.</p>
   <div class="row"><input id="remn" list="medlist" placeholder="Medicine"><input type="time" id="remt"><button id="remadd">Add</button></div>
   <div id="remout"></div>
 </section>
@@ -109,6 +116,16 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
   <p class="lead">Questions are built from the Med Sense ingredient data. Pick the right drug class.</p>
   <div class="box" id="quizbox"></div>
 </section>
+<section class="tool" id="notify">
+  <div class="box notify-card">
+    <div class="bell" aria-hidden="true">🔔</div>
+    <h2>Get Med Sense notifications</h2>
+    <p class="lead">Turn on notifications to hear about new features and updates, and to get your dose reminders even when Med Sense is closed.</p>
+    <p id="nstatus" class="hint"></p>
+    <div class="row"><button id="non">Turn on notifications</button><button id="noff" class="opt">Turn off</button></div>
+  </div>
+  <p class="note">You can turn notifications off at any time here or in your browser settings. Don't rely on notifications alone for critical doses — phones can delay or silence them.</p>
+</section>
 <datalist id="medlist"></datalist>
 <p class="note">Educational information only. Always confirm a substitute with your doctor or pharmacist before switching medicines.</p>
 </div>
@@ -119,6 +136,7 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
   <small>Educational information only. Not a substitute for advice from a doctor or pharmacist.</small>
 </footer>
 </div>
+<script src="js/push.js"></script>
 <script src="js/tools.js"></script>
 <script>
 if ("serviceWorker" in navigator) {

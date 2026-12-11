@@ -1,0 +1,103 @@
+// Med Sense — web push: update broadcasts + medicine reminders.
+// Env vars (set in Render > Environment):
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  (npx web-push generate-vapid-keys)
+//   VAPID_SUBJECT   e.g. mailto:you@example.com
+//   MONGODB_URI     MongoDB Atlas connection string (keeps subscribers across redeploys)
+//   ADMIN_PASSWORD  password for /admin.html broadcasts
+//   CRON_SECRET     secret for /api/push/tick (called every minute by cron-job.org)
+const crypto = require("crypto");
+let webpush = null;
+try { webpush = require("web-push"); } catch (e) { console.warn("web-push not installed — push disabled"); }
+
+const PUB = process.env.VAPID_PUBLIC_KEY, PRIV = process.env.VAPID_PRIVATE_KEY;
+const enabled = !!(webpush && PUB && PRIV);
+if (enabled) webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@medsense.app", PUB, PRIV);
+else console.warn("Push notifications off: set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");
+
+// Storage: MongoDB when MONGODB_URI is set, otherwise memory (lost on restart).
+let col = null; const mem = new Map();
+async function db() {
+  if (col || !process.env.MONGODB_URI) return col;
+  const { MongoClient } = require("mongodb");
+  const client = new MongoClient(process.env.MONGODB_URI);
+  await client.connect();
+  col = client.db("medsense").collection("push");
+  await col.createIndex({ endpoint: 1 }, { unique: true });
+  console.log("Push: connected to MongoDB");
+  return col;
+}
+async function upsert(endpoint, fields) {
+  const c = await db();
+  if (c) return c.updateOne({ endpoint }, { $set: fields, $setOnInsert: { created: new Date() } }, { upsert: true });
+  mem.set(endpoint, Object.assign(mem.get(endpoint) || { endpoint }, fields));
+}
+async function remove(endpoint) { const c = await db(); if (c) return c.deleteOne({ endpoint }); mem.delete(endpoint); }
+async function all(filter) { const c = await db(); return c ? c.find(filter || {}).toArray() : [...mem.values()]; }
+
+async function send(doc, payload) {
+  try { await webpush.sendNotification(doc.sub, JSON.stringify(payload), { TTL: 3600 }); return true; }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await remove(doc.endpoint); return false; }
+}
+const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
+  crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const validSub = (s) => s && typeof s.endpoint === "string" && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
+const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").slice(0, n);
+
+async function tick() {
+  if (!enabled) return 0;
+  const now = Date.now(); let sent = 0;
+  for (const d of await all({ "items.0": { $exists: true } })) {
+    if (!d.items || !d.items.length) continue;
+    const local = new Date(now - (d.tz || 0) * 60000); // tz = browser getTimezoneOffset()
+    const hm = local.toISOString().slice(11, 16), day = local.toISOString().slice(0, 10);
+    for (const it of d.items) {
+      const key = day + " " + it.t + " " + it.n;
+      if (it.t !== hm || (d.last || []).includes(key)) continue;
+      if (await send(d, { title: "⏰ Medicine reminder", body: "Time for " + it.n, url: "/tools.html#rem", tag: "rem-" + it.t })) sent++;
+      await upsert(d.endpoint, { last: [...(d.last || []).slice(-20), key] });
+      d.last = [...(d.last || []), key];
+    }
+  }
+  return sent;
+}
+
+module.exports = function (app) {
+  app.get("/api/push/config", (req, res) => res.json({ enabled, key: enabled ? PUB : null }));
+  app.post("/api/push/subscribe", async (req, res) => {
+    const s = req.body && req.body.sub;
+    if (!enabled || !validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
+    try { await upsert(s.endpoint, { sub: s, updates: true }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: "Could not save" }); }
+  });
+  app.post("/api/push/unsubscribe", async (req, res) => {
+    try { await remove(String((req.body || {}).endpoint || "")); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: "Could not remove" }); }
+  });
+  app.post("/api/push/reminders", async (req, res) => {
+    const b = req.body || {};
+    if (!enabled || !validSub(b.sub)) return res.status(400).json({ error: "Enable notifications first" });
+    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30)
+      .filter((x) => x && /^\d\d:\d\d$/.test(x.t)).map((x) => ({ n: clean(x.n, 80), t: x.t }));
+    const tz = Math.max(-840, Math.min(840, parseInt(b.tz, 10) || 0));
+    try { await upsert(b.sub.endpoint, { sub: b.sub, items, tz }); res.json({ ok: true, count: items.length }); }
+    catch (e) { res.status(500).json({ error: "Could not save" }); }
+  });
+  let lastBroadcast = 0;
+  app.post("/api/push/broadcast", async (req, res) => {
+    const b = req.body || {};
+    if (!process.env.ADMIN_PASSWORD || !same(String(b.password || ""), process.env.ADMIN_PASSWORD)) return res.status(401).json({ error: "Wrong password" });
+    if (!enabled) return res.status(503).json({ error: "Push is not configured" });
+    if (Date.now() - lastBroadcast < 30000) return res.status(429).json({ error: "Wait 30 seconds between broadcasts" });
+    const title = clean(b.title, 60), body = clean(b.body, 200);
+    if (!title || !body) return res.status(400).json({ error: "Title and message are required" });
+    lastBroadcast = Date.now();
+    const subs = await all({ updates: true }); let ok = 0;
+    for (const d of subs) if (await send(d, { title, body, url: "/#changelog", tag: "update" })) ok++;
+    res.json({ ok: true, sent: ok, total: subs.length });
+  });
+  app.get("/api/push/tick", async (req, res) => {
+    if (!process.env.CRON_SECRET || !same(String(req.query.key || ""), process.env.CRON_SECRET)) return res.status(401).json({ error: "Unauthorized" });
+    try { res.json({ ok: true, sent: await tick() }); } catch (e) { res.status(500).json({ error: "Tick failed" }); }
+  });
+  // While the server is awake it also checks every minute on its own.
+  if (enabled) setInterval(() => tick().catch(() => {}), 60000);
+  db().catch((e) => console.warn("MongoDB connection failed:", e.message));
+};
