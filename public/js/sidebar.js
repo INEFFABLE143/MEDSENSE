@@ -25,6 +25,8 @@
     { key: "checker", href: "checker.html", ico: "✅", label: "Medicine checker" },
     { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
     { key: "tools", href: "tools.html", ico: "🧰", label: "My health tools" },
+    { key: "ix", href: "tools.html#ix", ico: "⚠️", label: "Interactions" },
+    { key: "sym", href: "tools.html#sym", ico: "🤒", label: "Symptom helper" },
     { key: "notify", href: "tools.html#notify", ico: "🔔", label: "Notifications" },
     { key: "library", href: "medicine-library.html", ico: "📚", label: "Medicine Study Library" },
     { key: "directory", href: "drug-directory.html", ico: "🇮🇳", label: "Indian Drug Directory" },

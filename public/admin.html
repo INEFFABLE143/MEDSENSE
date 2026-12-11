@@ -87,13 +87,17 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
     <div class="row"><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"></div>
     <div class="row"><input id="ti" maxlength="60" placeholder="Title, e.g. New: Student quiz"></div>
     <div class="row"><input id="bo" maxlength="200" placeholder="Message, e.g. Test yourself on drug classes in My health tools"></div>
-    <div class="row"><button id="go">Send to all subscribers</button></div>
+    <div class="row"><button type="button" id="preset" class="opt">Fill “tools update” message</button><button id="go">Send to all subscribers</button></div>
     <p id="out" class="hint"></p>
   </div>
-  <p class="note">Send only real news. Too many notifications make people turn them off.</p>
+  <p class="note">Send only real news. Too many notifications make people turn them off. After deploying the tools update, use the preset then Send.</p>
 </div>
 </div>
 <script>
+document.getElementById("preset").onclick = function () {
+  document.getElementById("ti").value = "Med Sense tools update";
+  document.getElementById("bo").value = "New: interaction check, dose log, symptom helper, share cards & flashcards in My health tools. Open What's new for details.";
+};
 document.getElementById("go").onclick = function () {
   var b = this, out = document.getElementById("out");
   var t = document.getElementById("ti").value.trim(), m = document.getElementById("bo").value.trim();

@@ -22,3 +22,13 @@
     document.body.appendChild(b);
   });
 })();
+
+/* Load ting sound helper so open tabs can play on push */
+(function () {
+  if (document.querySelector('script[data-ms-ting]')) return;
+  var s = document.createElement("script");
+  s.src = "js/ting.js";
+  s.async = true;
+  s.setAttribute("data-ms-ting", "1");
+  document.head.appendChild(s);
+})();

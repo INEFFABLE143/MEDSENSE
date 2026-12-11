@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v12";
+const CACHE = "medsense-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -27,6 +27,7 @@ const ASSETS = [
   "./js/tools.js",
   "./tools.html",
   "./js/push.js",
+  "./js/ting.js",
   "./admin.html",
   "./img/apple-touch-icon.png",
   "./data/diseases.json",
@@ -74,14 +75,24 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data && event.data.text() }; }
-  event.waitUntil(self.registration.showNotification(d.title || "Med Sense", {
-    body: d.body || "",
-    icon: "/img/icon-192.png",
-    badge: "/img/icon-192.png",
-    tag: d.tag || "medsense",
-    data: { url: d.url || "/" },
-    requireInteraction: false
-  }));
+  event.waitUntil((async () => {
+    // Tell any open Med Sense tabs to play the in-app ting
+    try {
+      const list = await clients.matchAll({ type: "window", includeUncontrolled: true });
+      list.forEach((c) => { try { c.postMessage({ type: "ms-ting" }); } catch (e) {} });
+    } catch (e) {}
+    // System notification (OS picks the sound on most phones)
+    await self.registration.showNotification(d.title || "Med Sense", {
+      body: d.body || "",
+      icon: "/img/icon-192.png",
+      badge: "/img/icon-192.png",
+      tag: d.tag || "medsense",
+      data: { url: d.url || "/" },
+      requireInteraction: false,
+      silent: false,
+      vibrate: [80, 40, 80]
+    });
+  })());
 });
 
 self.addEventListener("notificationclick", (event) => {
