@@ -2,7 +2,8 @@
 // Env vars (set in Render > Environment):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  (npx web-push generate-vapid-keys)
 //   VAPID_SUBJECT   e.g. mailto:you@example.com
-//   MONGODB_URI     MongoDB Atlas connection string (keeps subscribers across redeploys)
+//   DATABASE_URL    Neon Postgres connection string (keeps subscribers across redeploys)
+//   MONGODB_URI     or a MongoDB Atlas connection string instead
 //   ADMIN_PASSWORD  password for /admin.html broadcasts
 //   CRON_SECRET     secret for /api/push/tick (called every minute by cron-job.org)
 const crypto = require("crypto");
@@ -14,10 +15,22 @@ const enabled = !!(webpush && PUB && PRIV);
 if (enabled) webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@medsense.app", PUB, PRIV);
 else console.warn("Push notifications off: set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");
 
-// Storage: MongoDB when MONGODB_URI is set, otherwise memory (lost on restart).
-let col = null; const mem = new Map();
+// Storage: Neon / Postgres when DATABASE_URL is set, else MongoDB when MONGODB_URI is set,
+// otherwise memory (lost on restart).
+let col = null, pool = null; const mem = new Map();
+const COLS = ["sub", "updates", "items", "tz", "last"];
+async function pg() {
+  if (pool || !process.env.DATABASE_URL) return pool;
+  const { Pool } = require("pg");
+  const p = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 3 });
+  await p.query(`CREATE TABLE IF NOT EXISTS push_subs (
+    endpoint TEXT PRIMARY KEY, sub JSONB, updates BOOLEAN DEFAULT FALSE, items JSONB DEFAULT '[]',
+    tz INTEGER DEFAULT 0, last JSONB DEFAULT '[]', created TIMESTAMPTZ DEFAULT NOW())`);
+  console.log("Push: connected to Postgres (Neon)");
+  return (pool = p);
+}
 async function db() {
-  if (col || !process.env.MONGODB_URI) return col;
+  if (col || !process.env.MONGODB_URI || process.env.DATABASE_URL) return col;
   const { MongoClient } = require("mongodb");
   const client = new MongoClient(process.env.MONGODB_URI);
   await client.connect();
@@ -27,12 +40,32 @@ async function db() {
   return col;
 }
 async function upsert(endpoint, fields) {
+  const p = await pg();
+  if (p) {
+    const keys = Object.keys(fields).filter((k) => COLS.includes(k));
+    const vals = keys.map((k) => (k === "updates" || k === "tz") ? fields[k] : JSON.stringify(fields[k]));
+    return p.query(
+      `INSERT INTO push_subs (endpoint, ${keys.join(", ")}) VALUES ($1, ${keys.map((_, i) => "$" + (i + 2)).join(", ")})
+       ON CONFLICT (endpoint) DO UPDATE SET ${keys.map((k) => k + " = EXCLUDED." + k).join(", ")}`, [endpoint, ...vals]);
+  }
   const c = await db();
   if (c) return c.updateOne({ endpoint }, { $set: fields, $setOnInsert: { created: new Date() } }, { upsert: true });
   mem.set(endpoint, Object.assign(mem.get(endpoint) || { endpoint }, fields));
 }
-async function remove(endpoint) { const c = await db(); if (c) return c.deleteOne({ endpoint }); mem.delete(endpoint); }
-async function all(filter) { const c = await db(); return c ? c.find(filter || {}).toArray() : [...mem.values()]; }
+async function remove(endpoint) {
+  const p = await pg(); if (p) return p.query("DELETE FROM push_subs WHERE endpoint = $1", [endpoint]);
+  const c = await db(); if (c) return c.deleteOne({ endpoint }); mem.delete(endpoint);
+}
+async function all(filter) {
+  filter = filter || {};
+  const p = await pg();
+  if (p) {
+    const where = filter.updates ? "WHERE updates" : filter["items.0"] ? "WHERE jsonb_array_length(items) > 0" : "";
+    return (await p.query("SELECT endpoint, sub, updates, items, tz, last FROM push_subs " + where)).rows;
+  }
+  const c = await db(); if (c) return c.find(filter).toArray();
+  return [...mem.values()].filter((d) => (!filter.updates || d.updates) && (!filter["items.0"] || (d.items || []).length));
+}
 
 async function send(doc, payload) {
   try { await webpush.sendNotification(doc.sub, JSON.stringify(payload), { TTL: 3600 }); return true; }
@@ -99,5 +132,5 @@ module.exports = function (app) {
   });
   // While the server is awake it also checks every minute on its own.
   if (enabled) setInterval(() => tick().catch(() => {}), 60000);
-  db().catch((e) => console.warn("MongoDB connection failed:", e.message));
+  pg().then(db).catch((e) => console.warn("Database connection failed:", e.message));
 };
