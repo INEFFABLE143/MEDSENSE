@@ -6,7 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Med Sense - Dashboard</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="img/med-sense-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
 <meta property="og:title" content="Med Sense - Medicine, made clear.">
 <meta property="og:image" content="img/med-sense-logo.svg">
 <link rel="stylesheet" href="css/brand.css">
@@ -143,13 +147,25 @@ input:focus,a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,1
 
 
 .subtitle strong{display:inline-block;font-family:var(--font-display);font-weight:800;font-size:1.05em;color:#7ff0d0;letter-spacing:-.01em}
-.disclaimer-top{margin:0 0 22px;padding:16px 18px;background:var(--amber-bg);border:1.5px solid var(--amber);border-left-width:6px;border-radius:16px;font-size:14px;line-height:1.55;color:var(--ink)}
+.disclaimer-top{margin:0 0 16px;padding:14px 16px;background:var(--amber-bg);border:1.5px solid var(--amber);border-left-width:6px;border-radius:16px;font-size:14px;line-height:1.55;color:var(--ink)}
 .disclaimer-top strong{color:var(--pine)}
 .disclaimer-top ul{margin:8px 0 0 18px;padding:0}
 [data-theme="dark"] .disclaimer-top{background:#3a2d10;border-color:var(--amber);color:var(--ink)}
-.search-top{margin:0 0 18px}
+/* Stays visible while the user scrolls search results */
+.disclaimer-sticky{position:sticky;top:0;z-index:40;margin:0 0 14px;padding:10px 14px;background:var(--amber-bg);border:1.5px solid var(--amber);border-left-width:5px;border-radius:12px;font-size:13px;line-height:1.45;color:var(--ink);box-shadow:0 8px 20px -12px rgba(0,0,0,.35)}
+.disclaimer-sticky strong{color:var(--pine)}
+[data-theme="dark"] .disclaimer-sticky{background:#3a2d10;border-color:var(--amber)}
+.search-top{margin:0 0 14px}
 .search-top input{width:100%;padding:16px 18px;border:2px solid var(--teal);border-radius:16px;font-size:17px;color:var(--ink);background:var(--paper);box-shadow:0 4px 16px -8px rgba(15,138,130,.35)}
 .search-top input:focus{outline:3px solid rgba(15,138,130,.35)}
+.quick-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 18px}
+.quick-row a{display:block;text-decoration:none;color:var(--pine);background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:12px 12px;font-weight:700;font-size:13px;text-align:center}
+.quick-row a:hover{border-color:var(--teal);background:var(--mist)}
+.quick-row a span{display:block;font-size:20px;margin-bottom:4px}
+.section-label{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}
+.howto>div{background:var(--mist);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink)}
+.howto b{display:block;color:var(--pine);margin-bottom:2px}
 
 /* Audience sections */
 .audience-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:20px 0 28px}
@@ -457,17 +473,29 @@ function home(){
     '<p style="margin:0;font-size:13px;line-height:1.55"><b>Sources:</b> Med Sense educational summaries · Medicine Study Library (NLEM 2022 study notes) · <a href="drug-directory.html">Indian Drug Directory</a> from C-DAC DISB v1.25 (NRCeS, CC BY 4.0) · live U.S. FDA labels via openFDA. '+
     '<a href="#report">Print a report for your doctor →</a></p></div>';
   const HOWTO='<div class="howto" aria-label="How to use this site"><div><b>1. Search</b>Type a symptom, disease or medicine name</div><div><b>2. Open a topic</b>Read common symptoms and listed medicines</div><div><b>3. Check a medicine</b>See uses, precautions and when to seek care</div></div>';
-  app.innerHTML=DISCLAIMER+COVERAGE+HOWTO+
-  '<div class="scan-cta" style="margin:0 0 20px;padding:18px 20px;border-radius:18px;background:linear-gradient(120deg,#0a4d4e,#0f8a82);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">'+
-  '<div><b style="font-family:var(--font-display);font-size:20px">SCAN A MEDICINE</b><p style="margin:4px 0 0;opacity:.92;font-size:14px">Take a photo of the pack or type its name to get details from our database.</p></div>'+
-  '<a href="medicine-scan.html" class="btn" style="background:#fff;color:#0a4d4e;font-weight:700;padding:12px 20px;border-radius:99px;text-decoration:none">Open scanner →</a></div>'+
-  '<div class="search-top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="q" type="search" placeholder="Search symptoms, diseases or medicines (e.g. fever, high bp, morning sickness)" aria-label="Search" value="'+esc(q)+'" style="flex:1;min-width:200px;width:auto"><button type="button" class="btn fav" id="voiceBtn" title="Voice search">🎤 Voice</button></div>'+
+  // Human-first order: sticky safety note → search → quick actions → results → deeper browse
+  app.innerHTML=
+  '<div class="disclaimer-sticky" role="note"><strong>Educational only — not medical advice.</strong> Med Sense does not diagnose, prescribe, or replace a doctor or pharmacist. Read labels and seek care if symptoms are severe or you are unsure.</div>'+
+  '<p class="section-label">Start here</p>'+
+  '<div class="search-top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="q" type="search" placeholder="Search a symptom, disease or medicine (e.g. fever, high bp, paracetamol)" aria-label="Search" value="'+esc(q)+'" style="flex:1;min-width:200px;width:auto"><button type="button" class="btn fav" id="voiceBtn" title="Voice search">🎤 Voice</button></div>'+
   recentHtml()+
-  '<div class="stats stats-4"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Med Sense medicines</span></div><div class="stat"><b>93,905</b><span>Indian brands (DISB)</span></div><div class="stat"><b>8,182</b><span>Companies (DISB)</span></div></div>'+
-  '<h2 style="margin-top:4px">Browse by audience</h2><p class="lead">Open any section — data is ready for child care, older adults, pregnancy and veterinary topics.</p>'+
+  '<p class="section-label">Common tasks</p>'+
+  '<div class="quick-row">'+
+    '<a href="search.html"><span>🔎</span>Search all medicines</a>'+
+    '<a href="checker.html"><span>✅</span>Check a medicine</a>'+
+    '<a href="medicine-scan.html"><span>📷</span>Scan a pack</a>'+
+    '<a href="tools.html"><span>🧰</span>Reminders &amp; cabinet</a>'+
+    '<a href="medicine-library.html"><span>📚</span>Study library &amp; quiz</a>'+
+    '<a href="tools.html#ix"><span>⚠️</span>Interaction check</a>'+
+  '</div>'+
+  HOWTO+
+  '<p class="section-label">Browse diseases</p>'+
+  '<h2 style="margin-top:0;font-size:22px">Browse by audience</h2><p class="lead" style="margin-top:0">Child care, older adults, pregnancy and veterinary topics — always with extra caution notes.</p>'+
   '<div class="audience-grid">'+audiences.map(a=>'<a class="audience-card" href="#home" data-aud="'+esc(a.id)+'"><div class="icon">'+a.icon+'</div><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc)+'</p></a>').join("")+'</div>'+
-  '<div class="chips" id="chips"></div><div class="grid" id="g"></div>'+NOTE;
-  const draw=()=>{
+  '<div class="chips" id="chips"></div><div class="grid" id="g"></div>'+
+  COVERAGE+
+  DISCLAIMER+NOTE;
+    const draw=()=>{
     document.getElementById("chips").innerHTML=cats.map(c=>'<button class="chip '+(c===cat?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join("");
     const toks=typeof expandQuery==="function"?expandQuery(q):q.toLowerCase().split(/[\s,;]+/).filter(t=>t.length>1);
     const list=Object.entries(D).filter(([n,d])=>cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
@@ -505,7 +533,7 @@ function disease(n){
   const d=D[n];if(!d)return home();
   pushRecent("d",n);
   bar("home");
-  app.innerHTML='<a class="back" href="#home">Back to diseases</a><span class="tags"><a href="#home" style="pointer-events:none">'+esc(d.category)+'</a></span><h2 style="margin-top:10px">'+esc(n)+'</h2>'+
+  app.innerHTML='<div class="disclaimer-sticky" role="note"><strong>Educational only.</strong> Not a diagnosis or prescription — confirm with a doctor or pharmacist.</div><a class="back" href="#home">Back to diseases</a><span class="tags"><a href="#home" style="pointer-events:none">'+esc(d.category)+'</a></span><h2 style="margin-top:10px">'+esc(n)+'</h2>'+
   cautionBanner(d.category)+
   '<div class="box"><h3>Common symptoms</h3><p>'+esc(d.symptoms)+'</p></div>'+warnBox(d)+
   '<div class="box"><h3>Medicines commonly listed ('+d.medicines.length+')</h3><div class="tags">'+d.medicines.map(m=>M[m]?'<a href="#m/'+enc(m)+'">'+esc(m)+'</a>':'<a href="#home" style="pointer-events:none">'+esc(m)+'</a>').join("")+'</div></div>'+
@@ -617,7 +645,7 @@ function medicine(n){
   // Determine dominant category for caution
   const cats=used.map(u=>u.cat);
   const cautionCat = cats.includes("Pregnancy")?"Pregnancy":cats.includes("Veterinary")?"Veterinary":cats.includes("Child Care")?"Child Care":cats.includes("Aged Care")?"Aged Care":"";
-  app.innerHTML='<a class="back" href="#medicines">Back to medicines</a><h2>'+esc(n)+'</h2><p class="lead">'+[m.form,m.ingredient].filter(Boolean).map(esc).join(' &middot; ')+'</p>'+
+  app.innerHTML='<div class="disclaimer-sticky" role="note"><strong>Educational only.</strong> Not a prescription — check the label and a pharmacist or doctor.</div><a class="back" href="#medicines">Back to medicines</a><h2>'+esc(n)+'</h2><p class="lead">'+[m.form,m.ingredient].filter(Boolean).map(esc).join(' &middot; ')+'</p>'+
   cautionBanner(cautionCat)+
   '<p>'+favBtn("m",n)+PB+'<a class="btn fav" href="#compare/'+enc(n)+'">Compare</a><a class="btn" href="checker.html?medicine='+enc(n)+'">Check this medicine</a></p>'+
   shareSheet('m',n)+
@@ -861,6 +889,7 @@ function about(){
 function changelog(){
   bar("home");
   app.innerHTML='<a class="back" href="#home">Back</a><h2>What\'s new</h2><div class="about-box changelog"><ul>'+
+  '<li><b>Dec 2026 — Clearer home layout:</b> Search comes first, a short sticky safety note stays visible while you scroll, common tasks are one tap away, and the student quiz moved into the Medicine Study Library.</li>'+
   '<li><b>Dec 2026 — Big tools update:</b> My health tools now includes a medicine <b>interaction checker</b> (common high-risk pairs), <b>dose log</b> with streaks, cabinet <b>quantity / low-stock</b> tracking, an educational <b>symptom helper</b>, <b>shareable medicine cards</b>, and <b>flashcards</b> alongside the quiz. Larger-text toggle for reading comfort.</li>'+
   '<li><b>Dec 2026 — Notifications:</b> Turn on notifications in My health tools to hear about new features and to get dose reminders even when Med Sense is closed (iPhone: add to Home Screen first, iOS 16.4+). Mobile push registration hardened.</li>'+
   '<li><b>Dec 2026 — My health tools:</b> Cheaper generic alternatives with Jan Aushadhi links, dose reminders, a home medicine cabinet with expiry and double-ingredient warnings, and a pharmacology quiz for students</li>'+

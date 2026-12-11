@@ -447,7 +447,7 @@
   ]).then(function (d) {
     M = d[0]; ING = d[1]; DIS = d[2] || {};
     $("medlist").innerHTML = Object.keys(M).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
-    drawRem(); drawCab(); drawLog(); quiz();
+    drawRem(); drawCab(); drawLog();
   }).catch(function () {
     $("altout").innerHTML = '<p class="lead">Could not load medicine data. Check your connection.</p>';
   });

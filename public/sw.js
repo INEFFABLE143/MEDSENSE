@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v14";
+const CACHE = "medsense-v16";
 const ASSETS = [
   "./",
   "./index.html",
@@ -28,6 +28,7 @@ const ASSETS = [
   "./tools.html",
   "./js/push.js",
   "./js/ting.js",
+  "./js/study-quiz.js",
   "./admin.html",
   "./img/apple-touch-icon.png",
   "./data/diseases.json",
@@ -37,6 +38,9 @@ const ASSETS = [
   "./img/med-sense-logo.svg",
   "./img/med-sense-logo-dark.svg",
   "./img/icon-192.png",
+  "./favicon.ico",
+  "./favicon-32.png",
+  "./img/icon-192-maskable.png",
   "./img/icon-512.png",
   "./manifest.webmanifest"
 ];

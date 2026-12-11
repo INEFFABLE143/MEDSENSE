@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#eef6f4",
+  "background_color": "#0a4d4e",
   "theme_color": "#0a4d4e",
   "lang": "en",
   "gcm_sender_id": "103953800507",
@@ -24,13 +24,13 @@
       "purpose": "any"
     },
     {
-      "src": "img/icon-192.png",
+      "src": "img/icon-192-maskable.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "img/icon-512.png",
+      "src": "img/icon-512-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

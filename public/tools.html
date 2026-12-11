@@ -6,7 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Med Sense - My health tools</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="img/med-sense-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -92,7 +96,7 @@ body.large-text h2{font-size:24px}
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
   <div>
     <h1>My health tools</h1>
-    <p class="subtitle">Generics, interactions, reminders, cabinet, dose log, symptoms helper, quiz &amp; more</p>
+    <p class="subtitle">Everyday helpers: generics, interactions, reminders, cabinet, dose log, symptoms &amp; share cards</p>
   </div>
   <a class="back" href="./">&larr; Dashboard</a>
 </header>
@@ -105,8 +109,7 @@ body.large-text h2{font-size:24px}
   <button class="chip" data-t="cab">🗄️ Cabinet</button>
   <button class="chip" data-t="sym">🤒 Symptoms</button>
   <button class="chip" data-t="share">📤 Share card</button>
-  <button class="chip" data-t="quiz">🎓 Quiz</button>
-  <button class="chip" data-t="notify">🔔 Alerts</button>
+    <button class="chip" data-t="notify">🔔 Alerts</button>
 </div>
 
 <section class="tool on" id="alt">
@@ -168,16 +171,6 @@ body.large-text h2{font-size:24px}
   <div id="shareout"></div>
 </section>
 
-<section class="tool" id="quiz">
-  <h2>Study tools</h2>
-  <p class="lead">Quiz and flashcards built from Med Sense ingredient data.</p>
-  <div class="chips">
-    <button class="chip-sm on" id="qmode-quiz">Multiple choice</button>
-    <button class="chip-sm" id="qmode-flash">Flashcards</button>
-  </div>
-  <div class="box" id="quizbox"></div>
-</section>
-
 <section class="tool" id="notify">
   <div class="box notify-card">
     <div class="bell" aria-hidden="true">🔔</div>
@@ -194,6 +187,7 @@ body.large-text h2{font-size:24px}
   <p class="note">You can turn notifications off at any time here or in browser settings. Don't rely on notifications alone for critical doses — phones can delay or silence them.</p>
 </section>
 
+<div class="box" style="margin-top:8px"><h3>For students</h3><p class="hint">Pharmacology quiz and flashcards live in the Medicine Study Library, next to NLEM notes.</p><p><a class="btn" href="medicine-library.html#study">Open study tools →</a></p></div>
 <datalist id="medlist"></datalist>
 <p class="note">Educational information only. Always confirm a substitute or combination with your doctor or pharmacist before changing medicines.</p>
 </div>

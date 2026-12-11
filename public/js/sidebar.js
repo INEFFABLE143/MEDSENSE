@@ -11,24 +11,25 @@
   var reduced = window.matchMedia("(prefers-reduced-motion:reduce)");
   var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
 
+  /* Ordered for real-life use: find → check safety → daily use → learn → about */
   var BROWSE = [
-    { key: "home", href: "index.html#home", ico: "🩺", label: "Diseases" },
-    { key: "medicines", href: "index.html#medicines", ico: "💊", label: "Medicines" },
+    { key: "home", href: "index.html#home", ico: "🩺", label: "Diseases & search" },
+    { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
+    { key: "medicines", href: "index.html#medicines", ico: "💊", label: "Medicines list" },
     { key: "ingredients", href: "index.html#ingredients", ico: "🧪", label: "Ingredients" },
-    { key: "compare", href: "index.html#compare", ico: "⚖️", label: "Compare" },
     { key: "saved", href: "index.html#saved", ico: "♥", label: "Saved", badge: true }
   ];
   var TOOLS = [
-    { key: "scan", href: "scan.html", ico: "📄", label: "Scan prescription" },
-    { key: "scanphoto", href: "scan-photo.html", ico: "📷", label: "Scan prescription photo" },
-    { key: "medscan", href: "medicine-scan.html", ico: "🔍", label: "Scan a medicine" },
     { key: "checker", href: "checker.html", ico: "✅", label: "Medicine checker" },
-    { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
-    { key: "tools", href: "tools.html", ico: "🧰", label: "My health tools" },
-    { key: "ix", href: "tools.html#ix", ico: "⚠️", label: "Interactions" },
+    { key: "ix", href: "tools.html#ix", ico: "⚠️", label: "Interaction check" },
     { key: "sym", href: "tools.html#sym", ico: "🤒", label: "Symptom helper" },
+    { key: "compare", href: "index.html#compare", ico: "⚖️", label: "Compare medicines" },
+    { key: "medscan", href: "medicine-scan.html", ico: "📷", label: "Scan a medicine pack" },
+    { key: "scan", href: "scan.html", ico: "📄", label: "Scan prescription text" },
+    { key: "scanphoto", href: "scan-photo.html", ico: "🖼️", label: "Scan prescription photo" },
+    { key: "tools", href: "tools.html", ico: "🧰", label: "Reminders & cabinet" },
     { key: "notify", href: "tools.html#notify", ico: "🔔", label: "Notifications" },
-    { key: "library", href: "medicine-library.html", ico: "📚", label: "Medicine Study Library" },
+    { key: "library", href: "medicine-library.html", ico: "📚", label: "Study library & quiz" },
     { key: "directory", href: "drug-directory.html", ico: "🇮🇳", label: "Indian Drug Directory" },
     { key: "report", href: "index.html#report", ico: "🖨️", label: "Report for my doctor" },
     { key: "about", href: "index.html#about", ico: "ℹ️", label: "About & sources" },
@@ -54,8 +55,8 @@
       '<div class="ms-head"><a class="ms-brand" href="index.html#home"><img src="img/med-sense-icon.svg" alt=""><b>Med Sense</b></a>' +
       '<div class="ms-close" id="ms-close" role="button" tabindex="0" aria-label="Close menu">' + ICON_X + "</div></div>" +
       '<div class="ms-links" role="navigation" aria-label="Sections">' +
-        '<div class="ms-group">Browse</div>' + BROWSE.map(link).join("") +
-        '<div class="ms-group">Tools</div>' + TOOLS.map(link).join("") +
+        '<div class="ms-group">Find</div>' + BROWSE.map(link).join("") +
+        '<div class="ms-group">Check &amp; use</div>' + TOOLS.map(link).join("") +
       "</div>" +
       '<div class="ms-foot">Educational information only. Not a substitute for advice from a doctor or pharmacist.</div>' +
     "</aside>" +
