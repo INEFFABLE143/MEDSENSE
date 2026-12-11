@@ -255,7 +255,7 @@ Promise.all([fetch(API_BASE+"/api/diseases-all").then(r=>r.json()),fetch(API_BAS
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
   });
 }
 </script>

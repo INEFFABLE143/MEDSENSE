@@ -320,7 +320,7 @@ details.read pre{margin-top:8px;padding:12px 14px;max-height:220px;overflow:auto
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
   });
 }
 </script>

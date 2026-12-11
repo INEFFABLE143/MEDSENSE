@@ -22,7 +22,14 @@ const COLS = ["sub", "updates", "items", "tz", "last"];
 async function pg() {
   if (pool || !process.env.DATABASE_URL) return pool;
   const { Pool } = require("pg");
-  const p = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false }, max: 3 });
+  // Neon requires SSL; rejectUnauthorized:false avoids intermittent CA issues on Render
+  const p = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+    max: 3,
+    idleTimeoutMillis: 20000,
+    connectionTimeoutMillis: 10000
+  });
   await p.query(`CREATE TABLE IF NOT EXISTS push_subs (
     endpoint TEXT PRIMARY KEY, sub JSONB, updates BOOLEAN DEFAULT FALSE, items JSONB DEFAULT '[]',
     tz INTEGER DEFAULT 0, last JSONB DEFAULT '[]', created TIMESTAMPTZ DEFAULT NOW())`);
@@ -98,8 +105,15 @@ module.exports = function (app) {
   app.get("/api/push/config", (req, res) => res.json({ enabled, key: enabled ? PUB : null }));
   app.post("/api/push/subscribe", async (req, res) => {
     const s = req.body && req.body.sub;
-    if (!enabled || !validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
-    try { await upsert(s.endpoint, { sub: s, updates: true }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: "Could not save" }); }
+    if (!enabled) return res.status(503).json({ error: "Push is not configured on the server" });
+    if (!validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
+    try {
+      await upsert(s.endpoint, { sub: s, updates: true });
+      res.json({ ok: true });
+    } catch (e) {
+      console.error("Push subscribe save failed:", e.message);
+      res.status(500).json({ error: "Could not save subscription — check DATABASE_URL" });
+    }
   });
   app.post("/api/push/unsubscribe", async (req, res) => {
     try { await remove(String((req.body || {}).endpoint || "")); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: "Could not remove" }); }

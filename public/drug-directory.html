@@ -111,7 +111,7 @@ a.lnk{color:var(--teal);font-weight:700;text-decoration:none;cursor:pointer}a.ln
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
   });
 }
 </script>

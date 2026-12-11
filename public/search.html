@@ -139,7 +139,7 @@ var p=new URLSearchParams(location.search).get("q"); if(p){qi.value=p;search(p)}
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
   });
 }
 </script>

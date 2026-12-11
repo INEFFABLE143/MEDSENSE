@@ -9,6 +9,7 @@
   "background_color": "#eef6f4",
   "theme_color": "#0a4d4e",
   "lang": "en",
+  "gcm_sender_id": "103953800507",
   "icons": [
     {
       "src": "img/icon-192.png",

@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v11";
+const CACHE = "medsense-v12";
 const ASSETS = [
   "./",
   "./index.html",
@@ -76,12 +76,14 @@ self.addEventListener("push", (event) => {
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data && event.data.text() }; }
   event.waitUntil(self.registration.showNotification(d.title || "Med Sense", {
     body: d.body || "",
-    icon: "img/icon-192.png",
-    badge: "img/icon-192.png",
+    icon: "/img/icon-192.png",
+    badge: "/img/icon-192.png",
     tag: d.tag || "medsense",
-    data: { url: d.url || "/" }
+    data: { url: d.url || "/" },
+    requireInteraction: false
   }));
 });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
@@ -89,4 +91,31 @@ self.addEventListener("notificationclick", (event) => {
     for (const c of list) if (c.url.startsWith(self.location.origin) && "focus" in c) { c.navigate(url); return c.focus(); }
     return clients.openWindow(url);
   }));
+});
+
+// When the browser rotates the push endpoint (rare, but happens on some Android builds),
+// re-subscribe and tell the server so reminders keep working.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    try {
+      const cfg = await fetch("/api/push/config").then((r) => r.json());
+      if (!cfg.enabled || !cfg.key) return;
+      const key = (() => {
+        const s = cfg.key, p = "=".repeat((4 - (s.length % 4)) % 4);
+        const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
+        return Uint8Array.from(r, (c) => c.charCodeAt(0));
+      })();
+      const sub = await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key
+      });
+      await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sub: sub.toJSON() })
+      });
+    } catch (e) {
+      // Silent — next visit can re-enable
+    }
+  })());
 });
