@@ -1,5 +1,5 @@
 /* Med Sense — My health tools: generics, interactions, reminders, dose log,
-   cabinet, symptom helper, share card, quiz/flashcards. Lists stay in localStorage. */
+   cabinet, symptom helper, share card. Lists stay in localStorage. */
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
@@ -353,58 +353,8 @@
   $("sharego").onclick = shareCard;
   $("shareq").onkeydown = function (e) { if (e.key === "Enter") shareCard(); };
 
-  // 8. Quiz + flashcards
-  var score = 0, asked = 0, mode = "quiz";
-  function setMode(m) {
-    mode = m;
-    $("qmode-quiz").classList.toggle("on", m === "quiz");
-    $("qmode-flash").classList.toggle("on", m === "flash");
-    if (m === "quiz") quiz(); else flash();
-  }
-  $("qmode-quiz").onclick = function () { setMode("quiz"); };
-  $("qmode-flash").onclick = function () { setMode("flash"); };
-
-  function quiz() {
-    var names = Object.keys(ING), classes = Array.from(new Set(names.map(function (n) { return ING[n].class; }).filter(Boolean)));
-    if (classes.length < 4) { $("quizbox").innerHTML = "<p>Quiz data unavailable.</p>"; return; }
-    var q = names[Math.floor(Math.random() * names.length)], right = ING[q].class;
-    var opts = [right];
-    while (opts.length < 4) {
-      var c = classes[Math.floor(Math.random() * classes.length)];
-      if (opts.indexOf(c) < 0) opts.push(c);
-    }
-    opts.sort(function () { return Math.random() - 0.5; });
-    $("quizbox").innerHTML = '<p class="hint">Score: ' + score + " / " + asked + "</p><h3>Which class does <b>" + esc(q) + "</b> belong to?</h3>" +
-      '<div class="opts">' + opts.map(function (o) { return '<button class="opt">' + esc(o) + "</button>"; }).join("") + "</div>";
-    $("quizbox").querySelectorAll(".opt").forEach(function (b) {
-      b.onclick = function () {
-        asked++;
-        if (b.textContent === right) score++;
-        $("quizbox").querySelectorAll(".opt").forEach(function (x) {
-          x.disabled = true;
-          x.classList.add(x.textContent === right ? "ok" : x === b ? "no" : "z");
-        });
-        var nx = document.createElement("button");
-        nx.className = "opt"; nx.textContent = "Next question →"; nx.onclick = quiz;
-        $("quizbox").appendChild(nx);
-      };
-    });
-  }
-  function flash() {
-    var names = Object.keys(ING);
-    if (!names.length) { $("quizbox").innerHTML = "<p>No ingredient data.</p>"; return; }
-    var q = names[Math.floor(Math.random() * names.length)];
-    var rec = ING[q];
-    $("quizbox").innerHTML = '<h3>' + esc(q) + '</h3><p class="hint">Tap reveal for class / notes</p>' +
-      '<div class="opts"><button class="opt" id="reveal">Reveal</button><button class="opt" id="nextf">Next card →</button></div>' +
-      '<div id="flashans" hidden class="box" style="margin-top:12px"></div>';
-    $("reveal").onclick = function () {
-      $("flashans").hidden = false;
-      $("flashans").innerHTML = "<p><b>Class:</b> " + esc(rec.class || "—") + "</p>" +
-        (rec.notes ? "<p>" + esc(rec.notes) + "</p>" : "");
-    };
-    $("nextf").onclick = flash;
-  }
+  // (Quiz + flashcards moved to the Medicine Study Library: js/study-quiz.js.
+  //  The old code here crashed this page on load because its buttons no longer exist.)
 
   // Notifications + large text
   function drawNotify() {
