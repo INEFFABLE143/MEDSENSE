@@ -1,5 +1,5 @@
 // Med Sense — web push: update broadcasts + medicine reminders.
-// Env vars (set in Render > Environment):
+// Env vars (set in Render > Environment, or in a local .env file):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  (npx web-push generate-vapid-keys)
 //   VAPID_SUBJECT   e.g. mailto:you@example.com
 //   DATABASE_URL    Neon Postgres connection string (keeps subscribers across redeploys)
@@ -7,24 +7,75 @@
 //   ADMIN_PASSWORD  password for /admin.html broadcasts
 //   CRON_SECRET     secret for /api/push/tick (called every minute by cron-job.org)
 const crypto = require("crypto");
+
+// Optional local .env support (Render injects env vars itself — no file needed there)
+try {
+  const fs = require("fs");
+  const path = require("path");
+  const envPath = path.join(__dirname, ".env");
+  if (fs.existsSync(envPath)) {
+    fs.readFileSync(envPath, "utf8").split("\n").forEach(function (line) {
+      line = line.trim();
+      if (!line || line.startsWith("#")) return;
+      const i = line.indexOf("=");
+      if (i < 1) return;
+      const k = line.slice(0, i).trim();
+      let v = line.slice(i + 1).trim();
+      // Strip surrounding quotes from values
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      if (process.env[k] === undefined) process.env[k] = v;
+    });
+  }
+} catch (e) { /* ignore */ }
+
 let webpush = null;
 try { webpush = require("web-push"); } catch (e) { console.warn("web-push not installed — push disabled"); }
 
-const PUB = process.env.VAPID_PUBLIC_KEY, PRIV = process.env.VAPID_PRIVATE_KEY;
-const enabled = !!(webpush && PUB && PRIV);
-if (enabled) webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@medsense.app", PUB, PRIV);
-else console.warn("Push notifications off: set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY");
+// Trim whitespace/newlines that often get pasted into host env panels
+function env(name) {
+  const v = process.env[name];
+  if (v == null) return "";
+  return String(v).trim().replace(/^["']|["']$/g, "");
+}
+
+const PUB = env("VAPID_PUBLIC_KEY");
+const PRIV = env("VAPID_PRIVATE_KEY");
+const SUBJECT = env("VAPID_SUBJECT") || "mailto:admin@medsense.app";
+
+let enabled = false;
+let disableReason = null;
+if (!webpush) {
+  disableReason = "web-push package is not installed (run npm install)";
+} else if (!PUB && !PRIV) {
+  disableReason = "VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not set";
+} else if (!PUB) {
+  disableReason = "VAPID_PUBLIC_KEY is missing";
+} else if (!PRIV) {
+  disableReason = "VAPID_PRIVATE_KEY is missing";
+} else {
+  try {
+    webpush.setVapidDetails(SUBJECT, PUB, PRIV);
+    enabled = true;
+    console.log("Push: enabled (VAPID configured)");
+  } catch (e) {
+    disableReason = "Invalid VAPID keys: " + (e.message || e);
+    console.warn("Push notifications off:", disableReason);
+  }
+}
+if (!enabled) console.warn("Push notifications off:", disableReason);
 
 // Storage: Neon / Postgres when DATABASE_URL is set, else MongoDB when MONGODB_URI is set,
 // otherwise memory (lost on restart).
 let col = null, pool = null; const mem = new Map();
 const COLS = ["sub", "updates", "items", "tz", "last"];
 async function pg() {
-  if (pool || !process.env.DATABASE_URL) return pool;
+  if (pool || !env("DATABASE_URL")) return pool;
   const { Pool } = require("pg");
   // Neon requires SSL; rejectUnauthorized:false avoids intermittent CA issues on Render
   const p = new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: env("DATABASE_URL"),
     ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
     max: 3,
     idleTimeoutMillis: 20000,
@@ -37,9 +88,9 @@ async function pg() {
   return (pool = p);
 }
 async function db() {
-  if (col || !process.env.MONGODB_URI || process.env.DATABASE_URL) return col;
+  if (col || !env("MONGODB_URI") || env("DATABASE_URL")) return col;
   const { MongoClient } = require("mongodb");
-  const client = new MongoClient(process.env.MONGODB_URI);
+  const client = new MongoClient(env("MONGODB_URI"));
   await client.connect();
   col = client.db("medsense").collection("push");
   await col.createIndex({ endpoint: 1 }, { unique: true });
@@ -80,7 +131,8 @@ async function send(doc, payload) {
 }
 const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
   crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const validSub = (s) => s && typeof s.endpoint === "string" && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
+// Accept http:// for local dev endpoints; production push services always use https
+const validSub = (s) => s && typeof s.endpoint === "string" && /^https?:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").slice(0, n);
 
 async function tick() {
@@ -102,17 +154,23 @@ async function tick() {
 }
 
 module.exports = function (app) {
-  app.get("/api/push/config", (req, res) => res.json({ enabled, key: enabled ? PUB : null }));
+  // Public config — includes a human reason when disabled so the UI can explain
+  app.get("/api/push/config", (req, res) => res.json({
+    enabled,
+    key: enabled ? PUB : null,
+    reason: enabled ? null : disableReason
+  }));
+
   app.post("/api/push/subscribe", async (req, res) => {
     const s = req.body && req.body.sub;
-    if (!enabled) return res.status(503).json({ error: "Push is not configured on the server" });
+    if (!enabled) return res.status(503).json({ error: disableReason || "Push is not configured on the server" });
     if (!validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
     try {
       await upsert(s.endpoint, { sub: s, updates: true });
       res.json({ ok: true });
     } catch (e) {
       console.error("Push subscribe save failed:", e.message);
-      res.status(500).json({ error: "Could not save subscription — check DATABASE_URL" });
+      res.status(500).json({ error: "Could not save subscription — check DATABASE_URL (" + e.message + ")" });
     }
   });
   app.post("/api/push/unsubscribe", async (req, res) => {
@@ -130,8 +188,8 @@ module.exports = function (app) {
   let lastBroadcast = 0;
   app.post("/api/push/broadcast", async (req, res) => {
     const b = req.body || {};
-    if (!process.env.ADMIN_PASSWORD || !same(String(b.password || ""), process.env.ADMIN_PASSWORD)) return res.status(401).json({ error: "Wrong password" });
-    if (!enabled) return res.status(503).json({ error: "Push is not configured" });
+    if (!env("ADMIN_PASSWORD") || !same(String(b.password || ""), env("ADMIN_PASSWORD"))) return res.status(401).json({ error: "Wrong password" });
+    if (!enabled) return res.status(503).json({ error: disableReason || "Push is not configured" });
     if (Date.now() - lastBroadcast < 30000) return res.status(429).json({ error: "Wait 30 seconds between broadcasts" });
     const title = clean(b.title, 60), body = clean(b.body, 200);
     if (!title || !body) return res.status(400).json({ error: "Title and message are required" });
@@ -141,7 +199,7 @@ module.exports = function (app) {
     res.json({ ok: true, sent: ok, total: subs.length });
   });
   app.get("/api/push/tick", async (req, res) => {
-    if (!process.env.CRON_SECRET || !same(String(req.query.key || ""), process.env.CRON_SECRET)) return res.status(401).json({ error: "Unauthorized" });
+    if (!env("CRON_SECRET") || !same(String(req.query.key || ""), env("CRON_SECRET"))) return res.status(401).json({ error: "Unauthorized" });
     try { res.json({ ok: true, sent: await tick() }); } catch (e) { res.status(500).json({ error: "Tick failed" }); }
   });
   // While the server is awake it also checks every minute on its own.

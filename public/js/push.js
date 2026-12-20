@@ -7,9 +7,14 @@ window.MSPush = (function () {
   function b64(s) {
     // Convert base64url VAPID public key to Uint8Array (required by PushManager)
     if (!s || typeof s !== "string") throw new Error("Invalid VAPID public key from server.");
+    s = s.trim();
     var p = "=".repeat((4 - (s.length % 4)) % 4);
-    var r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
-    return Uint8Array.from(r, function (c) { return c.charCodeAt(0); });
+    try {
+      var r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(r, function (c) { return c.charCodeAt(0); });
+    } catch (e) {
+      throw new Error("VAPID public key is not valid base64. Re-paste VAPID_PUBLIC_KEY on the server.");
+    }
   }
 
   function parseJson(r) {
@@ -40,15 +45,13 @@ window.MSPush = (function () {
         return navigator.serviceWorker.ready;
       })
       .then(function (r) {
-        // On some mobile browsers the SW must be controlling the page before subscribe succeeds.
         if (navigator.serviceWorker.controller) return r;
         return new Promise(function (resolve) {
           navigator.serviceWorker.addEventListener("controllerchange", function once() {
             navigator.serviceWorker.removeEventListener("controllerchange", once);
             resolve(r);
           });
-          // Fallback if controllerchange never fires (already controlling or same SW).
-          setTimeout(function () { resolve(r); }, 2000);
+          setTimeout(function () { resolve(r); }, 2500);
         });
       });
   }
@@ -66,23 +69,36 @@ window.MSPush = (function () {
   }
 
   function enable() {
-    return fetch("/api/push/config")
-      .then(parseJson)
-      .then(function (cfg) {
-        if (!cfg.enabled || !cfg.key) {
-          throw new Error("Notifications aren't set up on the server yet. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (and restart).");
-        }
-        // Permission must be requested from a user gesture (button click).
-        return Notification.requestPermission().then(function (p) {
-          if (p !== "granted") {
-            if (p === "denied") throw new Error("Permission was blocked. Allow notifications for this site in browser settings, then try again.");
-            throw new Error("Permission was not given.");
+    if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+      return Promise.reject(new Error("Notifications need HTTPS (or localhost). Open the site over https://"));
+    }
+    if (!supported) {
+      if (isIOS && !standalone) {
+        return Promise.reject(new Error("On iPhone: Share → Add to Home Screen, open from the icon, then try again (iOS 16.4+)."));
+      }
+      return Promise.reject(new Error("This browser does not support web push."));
+    }
+
+    // 1) Register SW first, 2) permission, 3) subscribe — order browsers expect
+    return reg()
+      .then(function (registration) {
+        return fetch("/api/push/config").then(parseJson).then(function (cfg) {
+          if (!cfg.enabled || !cfg.key) {
+            throw new Error(
+              (cfg.reason) ||
+              "Notifications aren't set up on the server yet. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY, then redeploy/restart."
+            );
           }
-          return reg().then(function (r) {
-            return r.pushManager.getSubscription().then(function (s) {
-              if (s) return s;
-              // subscribe() returns a Promise — must .catch, not try/catch
-              return r.pushManager.subscribe({
+          return Notification.requestPermission().then(function (p) {
+            if (p !== "granted") {
+              if (p === "denied") {
+                throw new Error("Permission was blocked. Allow notifications for this site in browser settings, then try again.");
+              }
+              throw new Error("Permission was not given.");
+            }
+            return registration.pushManager.getSubscription().then(function (existing) {
+              if (existing) return existing;
+              return registration.pushManager.subscribe({
                 userVisibleOnly: true,
                 applicationServerKey: b64(cfg.key)
               }).catch(function (e) {
@@ -105,8 +121,8 @@ window.MSPush = (function () {
         if (/push service error|Registration failed|AbortError|NotAllowedError/i.test(msg)) {
           throw new Error(
             "Push registration failed on this device. " +
-            "Try: 1) Clear site data for this site, 2) Allow Chrome notifications in phone settings, " +
-            "3) Open the site in Chrome (not an in-app browser), 4) On iPhone: Add to Home Screen first (iOS 16.4+)."
+            "Try: 1) Clear site data for this site, 2) Allow notifications in browser/phone settings, " +
+            "3) Use Chrome (not an in-app browser), 4) On iPhone: Add to Home Screen first (iOS 16.4+)."
           );
         }
         throw e instanceof Error ? e : new Error(msg);

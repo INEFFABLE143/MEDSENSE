@@ -409,7 +409,13 @@
   // Notifications + large text
   function drawNotify() {
     if (!window.MSPush) return;
-    MSPush.status().then(function (st) {
+    // Also probe server config so we can show why enable might fail
+    var serverHint = Promise.resolve(null);
+    try {
+      serverHint = fetch("/api/push/config").then(function (r) { return r.json(); }).catch(function () { return null; });
+    } catch (e) {}
+    Promise.all([MSPush.status(), serverHint]).then(function (pair) {
+      var st = pair[0], cfg = pair[1];
       pushOn = st === "on";
       var msg = {
         on: "✅ Notifications are on. Reminders can arrive even when Med Sense is closed.",
@@ -417,7 +423,13 @@
         blocked: "Notifications are blocked. Allow them for this site in browser settings.",
         "ios-install": "On iPhone: Share → Add to Home Screen, open from the icon, then turn notifications on (iOS 16.4+).",
         unsupported: "This browser doesn't support notifications."
-      }[st];
+      }[st] || ("Status: " + st);
+      if (st === "off" && cfg && cfg.enabled === false) {
+        msg += " Server: " + (cfg.reason || "push not configured");
+      }
+      if (st === "off" && cfg && cfg.enabled === true) {
+        msg += " Server is ready — tap Turn on.";
+      }
       $("nstatus").textContent = msg;
       $("non").hidden = st !== "off";
       $("noff").hidden = st !== "on";
