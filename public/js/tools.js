@@ -426,12 +426,34 @@
     });
   }
   $("non").onclick = function () {
-    $("non").disabled = true; $("nstatus").textContent = "Turning on…";
-    MSPush.enable().then(function () { return MSPush.syncReminders(load(RK)); })
-      .catch(function (e) { alert(e.message); })
-      .then(function () { $("non").disabled = false; drawNotify(); });
+    if (!window.MSPush) {
+      $("nstatus").textContent = "Push helper failed to load. Refresh the page.";
+      return;
+    }
+    $("non").disabled = true;
+    $("nstatus").textContent = "Turning on…";
+    MSPush.enable()
+      .then(function () { return MSPush.syncReminders(load(RK)); })
+      .then(function () {
+        $("nstatus").textContent = "✅ Notifications are on. Reminders can arrive even when Med Sense is closed.";
+      })
+      .catch(function (e) {
+        var msg = (e && e.message) || String(e);
+        $("nstatus").textContent = "Could not turn on: " + msg;
+        try { alert(msg); } catch (err) {}
+      })
+      .then(function () {
+        $("non").disabled = false;
+        drawNotify();
+      });
   };
-  $("noff").onclick = function () { MSPush.disable().then(drawNotify); };
+  $("noff").onclick = function () {
+    if (!window.MSPush) return;
+    $("noff").disabled = true;
+    MSPush.disable()
+      .catch(function () {})
+      .then(function () { $("noff").disabled = false; drawNotify(); });
+  };
   $("bigtext").onclick = function () {
     document.body.classList.toggle("large-text");
     try { localStorage.setItem("medsense-large", document.body.classList.contains("large-text") ? "1" : "0"); } catch (e) {}

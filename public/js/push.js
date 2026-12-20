@@ -6,9 +6,22 @@ window.MSPush = (function () {
 
   function b64(s) {
     // Convert base64url VAPID public key to Uint8Array (required by PushManager)
+    if (!s || typeof s !== "string") throw new Error("Invalid VAPID public key from server.");
     var p = "=".repeat((4 - (s.length % 4)) % 4);
     var r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(r, function (c) { return c.charCodeAt(0); });
+  }
+
+  function parseJson(r) {
+    return r.text().then(function (t) {
+      var j = null;
+      try { j = t ? JSON.parse(t) : {}; } catch (e) {
+        if (!r.ok) throw new Error("Server error (" + r.status + "). Is the site online?");
+        throw new Error("Unexpected response from server.");
+      }
+      if (!r.ok) throw new Error((j && j.error) || ("Request failed (" + r.status + ")"));
+      return j;
+    });
   }
 
   function post(url, body) {
@@ -16,12 +29,7 @@ window.MSPush = (function () {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
-    }).then(function (r) {
-      return r.json().then(function (j) {
-        if (!r.ok) throw new Error(j.error || "Request failed");
-        return j;
-      });
-    });
+    }).then(parseJson);
   }
 
   // Always use absolute path + root scope so every page (and the PWA) shares one worker.
@@ -40,7 +48,7 @@ window.MSPush = (function () {
             resolve(r);
           });
           // Fallback if controllerchange never fires (already controlling or same SW).
-          setTimeout(function () { resolve(r); }, 1500);
+          setTimeout(function () { resolve(r); }, 2000);
         });
       });
   }
@@ -59,43 +67,49 @@ window.MSPush = (function () {
 
   function enable() {
     return fetch("/api/push/config")
-      .then(function (r) { return r.json(); })
+      .then(parseJson)
       .then(function (cfg) {
         if (!cfg.enabled || !cfg.key) {
-          throw new Error("Notifications aren't set up on the server yet. Check VAPID keys on Render.");
+          throw new Error("Notifications aren't set up on the server yet. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (and restart).");
         }
+        // Permission must be requested from a user gesture (button click).
         return Notification.requestPermission().then(function (p) {
-          if (p !== "granted") throw new Error("Permission was not given.");
+          if (p !== "granted") {
+            if (p === "denied") throw new Error("Permission was blocked. Allow notifications for this site in browser settings, then try again.");
+            throw new Error("Permission was not given.");
+          }
           return reg().then(function (r) {
             return r.pushManager.getSubscription().then(function (s) {
               if (s) return s;
-              try {
-                return r.pushManager.subscribe({
-                  userVisibleOnly: true,
-                  applicationServerKey: b64(cfg.key)
-                });
-              } catch (e) {
-                // Synchronous failures (bad key format, etc.)
-                throw new Error("Could not start push: " + (e.message || e.name || "unknown error"));
-              }
+              // subscribe() returns a Promise — must .catch, not try/catch
+              return r.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: b64(cfg.key)
+              }).catch(function (e) {
+                var msg = (e && (e.message || e.name)) || String(e);
+                throw new Error("Could not start push: " + msg);
+              });
             });
           });
         });
       })
       .then(function (s) {
+        if (!s) throw new Error("No push subscription was created.");
         return post("/api/push/subscribe", { sub: s.toJSON() }).then(function () { return s; });
       })
       .catch(function (e) {
-        // Map the common Chrome mobile error to a clearer message.
         var msg = (e && e.message) || String(e);
-        if (/push service error|Registration failed|AbortError/i.test(msg)) {
+        if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+          throw new Error("Could not reach the server. Check your connection and try again.");
+        }
+        if (/push service error|Registration failed|AbortError|NotAllowedError/i.test(msg)) {
           throw new Error(
             "Push registration failed on this device. " +
-            "Try: 1) Clear site data for this site, 2) Make sure Chrome notifications are allowed in phone settings, " +
-            "3) Open the site in Chrome (not an in-app browser), 4) If on iPhone, add to Home Screen first."
+            "Try: 1) Clear site data for this site, 2) Allow Chrome notifications in phone settings, " +
+            "3) Open the site in Chrome (not an in-app browser), 4) On iPhone: Add to Home Screen first (iOS 16.4+)."
           );
         }
-        throw e;
+        throw e instanceof Error ? e : new Error(msg);
       });
   }
 

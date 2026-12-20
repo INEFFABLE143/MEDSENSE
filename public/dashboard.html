@@ -102,6 +102,9 @@ a:focus-visible,button:focus-visible{outline:3px solid rgba(15,138,130,.5);outli
 .subtitle strong{display:inline-block;font-family:var(--font-display);font-weight:800;color:#7ff0d0}
 .disclaimer-top{margin:0 0 20px;padding:14px 16px;background:var(--amber-bg);border:1.5px solid var(--amber);border-left-width:6px;border-radius:14px;font-size:14px;line-height:1.5}
 .search-top{margin:0 0 16px}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:0 0 16px}
+.howto>div{background:var(--mist);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--ink)}
+.howto b{display:block;color:var(--pine);margin-bottom:2px}
 .search-top input{width:100%;padding:14px 16px;border:2px solid var(--teal);border-radius:14px;font-size:16px;background:var(--paper)}
 
 @media(max-width:700px){.hero{padding:32px 22px 64px}h1{font-size:34px}.main{padding:26px 20px}nav{padding:12px 20px}.stats{grid-template-columns:1fr}nav a.out{margin-left:0}}
@@ -177,8 +180,10 @@ function home(){
     {id:"Veterinary",title:"Animals / Vet",desc:"Fleas, worms, pet care",icon:"🐾"}
   ];
   const DISCLAIMER='<div class="disclaimer-top" role="note"><strong>Educational information only.</strong> Med Sense does not diagnose disease, prescribe medication, or replace advice from a qualified doctor or pharmacist. Always read the product label and follow professional guidance — especially for children, older adults, pregnancy, and animals.</div>';
+  const HOWTO='<div class="howto" aria-label="How to use this site"><div><b>1. Search</b>Type a symptom, disease or medicine name</div><div><b>2. Open a topic</b>Read common symptoms and listed medicines</div><div><b>3. Check a medicine</b>See uses, precautions and when to seek care</div></div>';
   app.innerHTML=DISCLAIMER+
   '<div class="search-top"><input id="q" type="search" placeholder="Search diseases, symptoms or medicines" aria-label="Search" value="'+esc(q)+'"></div>'+
+  HOWTO+
   '<div class="stats"><div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div><div class="stat"><b>'+Object.keys(M).length+'</b><span>Medicines</span></div><div class="stat"><b>'+(cats.length-1)+'</b><span>Categories</span></div></div>'+
   '<h2 style="margin-top:6px">Browse by audience</h2><p class="lead">Child care, aged people, pregnancy and veterinary sections are open with filled data.</p>'+
   '<div class="audience-grid">'+audiences.map(a=>'<a class="audience-card'+(a.id===cat?' on':'')+'" href="#home" data-aud="'+esc(a.id)+'" aria-pressed="'+(a.id===cat)+'"><div style="font-size:26px">'+a.icon+'</div><h3>'+esc(a.title)+'</h3><p>'+esc(a.desc)+'</p></a>').join("")+'</div>'+
