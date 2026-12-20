@@ -56,6 +56,14 @@ if (!webpush) {
   disableReason = "VAPID_PRIVATE_KEY is missing";
 } else {
   try {
+    // FIX: detect a public/private key that do NOT belong together (the cause of FCM "403 VAPID credentials
+    // ... do not correspond"). The public key is derivable from the private key, so we can compare them.
+    const b64u = (s) => Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+    const ecdh = crypto.createECDH("prime256v1");
+    ecdh.setPrivateKey(b64u(PRIV));
+    if (!ecdh.getPublicKey().equals(b64u(PUB))) {
+      throw new Error("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are not a matching pair. Generate ONE pair with `npx web-push generate-vapid-keys` and paste both");
+    }
     webpush.setVapidDetails(SUBJECT, PUB, PRIV);
     enabled = true;
     console.log("Push: enabled (VAPID configured)");
@@ -168,13 +176,19 @@ async function send(doc, payload) {
     if (lastErrors.length > 15) lastErrors.shift();
     console.warn("Push send failed:", code || "", host, String((e && (e.body || e.message)) || e).slice(0, 160));
     if (code === 404 || code === 410) { await remove(doc.endpoint).catch(() => {}); return "gone"; }
+    // Malformed (junk) subscription stored earlier: it can never work, so drop it
+    if (!code && /subscription (p256dh|auth|endpoint)|must be a valid|should be \d+ bytes/i.test(String((e && e.message) || ""))) {
+      await remove(doc.endpoint).catch(() => {}); return "gone";
+    }
     return false;
   }
 }
 const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
   crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 // Accept http:// for local dev endpoints; production push services always use https
-const validSub = (s) => s && typeof s.endpoint === "string" && /^https?:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
+const b64len = (s) => { try { return Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64").length; } catch (e) { return 0; } };
+const validSub = (s) => s && typeof s.endpoint === "string" && /^https?:\/\//.test(s.endpoint) && s.keys &&
+  b64len(s.keys.p256dh) === 65 && b64len(s.keys.auth) === 16;
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").slice(0, n);
 
 // FIX: the old code only fired when the clock minute matched EXACTLY. On a sleeping host (Render free tier)
