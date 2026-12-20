@@ -164,6 +164,19 @@ async function all(filter) {
 }
 
 const lastErrors = [];
+// Audit trail: every subscriber add/remove with the reason (shown in /api/push/debug and the Render log)
+const events = [];
+function logEvent(type, endpoint, reason) {
+  let host = ""; try { host = new URL(endpoint).host; } catch (x) {}
+  events.push({ at: new Date().toISOString(), type, host, reason: reason || "" });
+  if (events.length > 30) events.shift();
+  console.log("Push:", type, host, reason || "");
+}
+async function one(endpoint) {
+  if (env("DATABASE_URL")) { const r = await pq("SELECT endpoint, sub, updates, items, tz, last FROM push_subs WHERE endpoint = $1", [endpoint]); return r.rows[0] || null; }
+  const c = await db(); if (c) return c.findOne({ endpoint });
+  return mem.get(endpoint) || null;
+}
 // Returns true (delivered), "gone" (subscription expired and was removed) or false (failed, retry later)
 async function send(doc, payload) {
   try {
@@ -175,10 +188,10 @@ async function send(doc, payload) {
     lastErrors.push({ at: new Date().toISOString(), code: code || null, host, msg: String((e && (e.body || e.message)) || e).slice(0, 160) });
     if (lastErrors.length > 15) lastErrors.shift();
     console.warn("Push send failed:", code || "", host, String((e && (e.body || e.message)) || e).slice(0, 160));
-    if (code === 404 || code === 410) { await remove(doc.endpoint).catch(() => {}); return "gone"; }
+    if (code === 404 || code === 410) { await remove(doc.endpoint).catch(() => {}); logEvent("removed", doc.endpoint, "push service said expired (" + code + ")"); return "gone"; }
     // Malformed (junk) subscription stored earlier: it can never work, so drop it
     if (!code && /subscription (p256dh|auth|endpoint)|must be a valid|should be \d+ bytes/i.test(String((e && e.message) || ""))) {
-      await remove(doc.endpoint).catch(() => {}); return "gone";
+      await remove(doc.endpoint).catch(() => {}); logEvent("removed", doc.endpoint, "malformed subscription"); return "gone";
     }
     return false;
   }
@@ -246,7 +259,9 @@ module.exports = function (app) {
     if (!enabled) return res.status(503).json({ error: disableReason || "Push is not configured on the server" });
     if (!validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
     try {
+      const existed = await one(s.endpoint).catch(() => null);
       await upsert(s.endpoint, { sub: s, updates: true });
+      if (!existed) logEvent("added", s.endpoint, "device turned on notifications");
       res.json({ ok: true });
     } catch (e) {
       console.error("Push subscribe save failed:", e.message);
@@ -254,7 +269,11 @@ module.exports = function (app) {
     }
   });
   app.post("/api/push/unsubscribe", async (req, res) => {
-    try { await remove(String((req.body || {}).endpoint || "")); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: "Could not remove" }); }
+    try {
+      const ep = String((req.body || {}).endpoint || "");
+      await remove(ep); logEvent("removed", ep, "user tapped Turn off");
+      res.json({ ok: true });
+    } catch (e) { res.status(500).json({ error: "Could not remove" }); }
   });
   app.post("/api/push/reminders", async (req, res) => {
     const b = req.body || {};
@@ -264,6 +283,40 @@ module.exports = function (app) {
     const tz = Math.max(-840, Math.min(840, parseInt(b.tz, 10) || 0));
     try { await upsert(b.sub.endpoint, { sub: b.sub, items, tz }); res.json({ ok: true, count: items.length }); }
     catch (e) { res.status(500).json({ error: "Could not save" }); }
+  });
+  // Does the server know this device? (used by the on-page "Check notifications" panel)
+  app.post("/api/push/check", async (req, res) => {
+    try {
+      const ep = String((req.body || {}).endpoint || "");
+      const d = ep ? await one(ep) : null;
+      res.json({ known: !!d, reminders: d ? (d.items || []).length : 0, enabled, storage: storageName(), reason: disableReason });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
+  // Send a real test push to ONE device and report the push service's real answer.
+  const testHits = new Map();
+  app.post("/api/push/test", async (req, res) => {
+    if (!enabled) return res.status(503).json({ ok: false, message: disableReason || "Push is not configured on the server" });
+    const ep = String((req.body || {}).endpoint || "");
+    if (!ep) return res.status(400).json({ ok: false, message: "No device given" });
+    const now = Date.now();
+    if (now - (testHits.get(ep) || 0) < 8000) return res.status(429).json({ ok: false, message: "Wait a few seconds between tests" });
+    testHits.set(ep, now); if (testHits.size > 500) testHits.clear();
+    try {
+      const d = await one(ep);
+      if (!d) return res.json({ ok: false, message: "The server does not have this device registered. Tap Turn on notifications first." });
+      try {
+        await webpush.sendNotification(d.sub, JSON.stringify({ title: "✅ Med Sense test", body: "Push notifications work on this device.", url: "/tools.html#notify", tag: "test-" + now }), { TTL: 120, urgency: "high", timeout: 15000 });
+        return res.json({ ok: true, message: "Sent. A notification should appear on this device within a few seconds." });
+      } catch (e) {
+        const code = e && e.statusCode;
+        lastErrors.push({ at: new Date().toISOString(), code: code || null, host: (() => { try { return new URL(ep).host; } catch (x) { return ""; } })(), msg: String((e && (e.body || e.message)) || e).slice(0, 160) });
+        if (lastErrors.length > 15) lastErrors.shift();
+        let message = "Push service answered " + (code || "an error") + ": " + String((e && (e.body || e.message)) || e).slice(0, 160);
+        if (code === 403 || code === 401) message = "The push service rejected the server's signature (" + code + "). This device was subscribed with different keys than the server now uses. Tap Turn off, then Turn on.";
+        if (code === 404 || code === 410) { await remove(ep).catch(() => {}); logEvent("removed", ep, "test push said expired (" + code + ")"); message = "This device's subscription expired and was removed. Tap Turn on notifications again."; }
+        return res.json({ ok: false, code: code || null, message });
+      }
+    } catch (e) { return res.status(500).json({ ok: false, message: "Server error: " + e.message }); }
   });
   let lastBroadcast = 0;
   app.post("/api/push/broadcast", async (req, res) => {
@@ -294,7 +347,7 @@ module.exports = function (app) {
         enabled, reason: disableReason, storage: storageName(),
         subscribers: subs.length,
         withReminders: subs.filter((d) => (d.items || []).length).length,
-        lastTick, recentSendErrors: lastErrors
+        lastTick, recentSendErrors: lastErrors, events
       });
     } catch (e) { res.status(500).json({ error: e.message }); }
   });

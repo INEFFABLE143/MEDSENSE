@@ -222,3 +222,6 @@ The script checks the barcode check digit and that the medicine exists. UPC-A, E
 - Use `DATABASE_URL` (Neon) so subscribers survive restarts. With no database, subscribers live in memory and are re-registered when they next open the Tools page.
 - Do not change `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` after people subscribe. If you must, visitors re-sync automatically when they open the Tools page.
 - Point cron-job.org at `/api/push/tick?key=YOUR_CRON_SECRET` every minute so reminders also fire while Render is asleep.
+
+- On the **Tools page → Notifications** there are two buttons: **Check notifications** (shows exactly what is wrong on this device) and **Send test notification** (sends a real push and shows the push service's real answer).
+- `/api/push/debug` now lists `events`: every time a subscriber was added or removed, and why.

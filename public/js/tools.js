@@ -417,12 +417,14 @@
     Promise.all([MSPush.status(), serverHint]).then(function (pair) {
       var st = pair[0], cfg = pair[1];
       pushOn = st === "on";
+      if (pushOn) syncRem();
       var msg = {
         on: "✅ Notifications are on. Reminders can arrive even when Med Sense is closed.",
         off: "Notifications are off.",
         blocked: "Notifications are blocked. Allow them for this site in browser settings.",
         "ios-install": "On iPhone: Share → Add to Home Screen, open from the icon, then turn notifications on (iOS 16.4+).",
-        unsupported: "This browser doesn't support notifications."
+        unsupported: "This browser doesn't support notifications.",
+        "server-error": "Notifications are allowed here, but the server could not register this device."
       }[st] || ("Status: " + st);
       if (st === "off" && cfg && cfg.enabled === false) {
         msg += " Server: " + (cfg.reason || "push not configured");
@@ -466,14 +468,26 @@
       .catch(function () {})
       .then(function () { $("noff").disabled = false; drawNotify(); });
   };
+  $("ncheck").onclick = function () {
+    var box = $("ndiag"); box.hidden = false; box.textContent = "Checking…";
+    if (!window.MSPush) { box.textContent = "Push helper failed to load. Refresh the page."; return; }
+    MSPush.report().then(function (t) { box.textContent = t; });
+  };
+  $("ntest").onclick = function () {
+    var box = $("ndiag"); box.hidden = false; box.textContent = "Sending a test notification…";
+    if (!window.MSPush) { box.textContent = "Push helper failed to load. Refresh the page."; return; }
+    $("ntest").disabled = true;
+    MSPush.sendTest().then(function (r) {
+      box.textContent = (r.ok ? "✅ " : "❌ ") + r.message;
+      $("ntest").disabled = false;
+    });
+  };
   $("bigtext").onclick = function () {
     document.body.classList.toggle("large-text");
     try { localStorage.setItem("medsense-large", document.body.classList.contains("large-text") ? "1" : "0"); } catch (e) {}
   };
   try { if (localStorage.getItem("medsense-large") === "1") document.body.classList.add("large-text"); } catch (e) {}
   drawNotify();
-  // Repair a stale/mismatched push subscription and re-register it (and the reminders) with the server
-  if (window.MSPush) MSPush.heal().then(function (ok) { if (ok) { syncRem(); drawNotify(); } });
 
   // Load data
   Promise.all([
