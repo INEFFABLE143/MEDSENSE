@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v18";
+const CACHE = "medsense-v19";
 const ASSETS = [
   "./",
   "./index.html",
@@ -91,6 +91,7 @@ self.addEventListener("push", (event) => {
       icon: "/img/icon-192.png",
       badge: "/img/icon-192.png",
       tag: d.tag || "medsense",
+      renotify: true,   // FIX: without this, a new notification with the same tag replaces the old one silently (no sound/vibration)
       data: { url: d.url || "/" },
       requireInteraction: false,
       silent: false,

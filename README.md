@@ -215,3 +215,10 @@ Only add numbers you have read from a real pack: a wrong link would show the wro
 4. Commit `public/data/barcodes.json` and redeploy.
 
 The script checks the barcode check digit and that the medicine exists. UPC-A, EAN-13 and GTIN-14 forms of the same product are treated as one code. A scanned number with a wrong check digit is reported as a probable misread.
+
+## Push notification troubleshooting
+
+- Open `/api/push/debug?key=YOUR_CRON_SECRET` to see the storage mode, subscriber count, last tick and recent send errors.
+- Use `DATABASE_URL` (Neon) so subscribers survive restarts. With no database, subscribers live in memory and are re-registered when they next open the Tools page.
+- Do not change `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` after people subscribe. If you must, visitors re-sync automatically when they open the Tools page.
+- Point cron-job.org at `/api/push/tick?key=YOUR_CRON_SECRET` every minute so reminders also fire while Render is asleep.

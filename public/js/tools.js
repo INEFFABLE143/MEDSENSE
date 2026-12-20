@@ -472,6 +472,8 @@
   };
   try { if (localStorage.getItem("medsense-large") === "1") document.body.classList.add("large-text"); } catch (e) {}
   drawNotify();
+  // Repair a stale/mismatched push subscription and re-register it (and the reminders) with the server
+  if (window.MSPush) MSPush.heal().then(function (ok) { if (ok) { syncRem(); drawNotify(); } });
 
   // Load data
   Promise.all([

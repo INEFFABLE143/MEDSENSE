@@ -17,6 +17,19 @@ window.MSPush = (function () {
     }
   }
 
+  // Does an existing browser subscription belong to the server's CURRENT VAPID key?
+  // If the keys were ever changed on the server, the old subscription still looks "on" but pushes are rejected.
+  function sameKey(sub, keyBytes) {
+    try {
+      var k = sub && sub.options && sub.options.applicationServerKey;
+      if (!k) return true; // cannot tell -> assume fine
+      var a = new Uint8Array(k);
+      if (a.length !== keyBytes.length) return false;
+      for (var i = 0; i < a.length; i++) if (a[i] !== keyBytes[i]) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+
   function parseJson(r) {
     return r.text().then(function (t) {
       var j = null;
@@ -97,10 +110,14 @@ window.MSPush = (function () {
               throw new Error("Permission was not given.");
             }
             return registration.pushManager.getSubscription().then(function (existing) {
-              if (existing) return existing;
-              return registration.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: b64(cfg.key)
+              var key = b64(cfg.key);
+              // FIX: reuse the old subscription only if it was made with the server's current key
+              if (existing && sameKey(existing, key)) return existing;
+              return (existing ? existing.unsubscribe() : Promise.resolve()).then(function () {
+                return registration.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: key
+                });
               }).catch(function (e) {
                 var msg = (e && (e.message || e.name)) || String(e);
                 throw new Error("Could not start push: " + msg);
@@ -151,5 +168,25 @@ window.MSPush = (function () {
       .catch(function () { return null; });
   }
 
-  return { supported: supported, status: status, enable: enable, disable: disable, syncReminders: syncReminders };
+  // Self-repair, run when the Tools page opens: if notifications are already allowed, make sure the browser
+  // subscription matches the server's key AND that the server still knows about it (servers restart, DBs reset).
+  function heal() {
+    if (!supported || Notification.permission !== "granted") return Promise.resolve(false);
+    return Promise.all([reg(), fetch("/api/push/config").then(parseJson)]).then(function (x) {
+      var registration = x[0], cfg = x[1];
+      if (!cfg.enabled || !cfg.key) return false;
+      return registration.pushManager.getSubscription().then(function (s) {
+        if (!s) return false;
+        var key = b64(cfg.key);
+        var ready = sameKey(s, key) ? Promise.resolve(s) : s.unsubscribe().then(function () {
+          return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        });
+        return ready.then(function (ns) {
+          return post("/api/push/subscribe", { sub: ns.toJSON() }).then(function () { return true; });
+        });
+      });
+    }).catch(function () { return false; });
+  }
+
+  return { supported: supported, status: status, enable: enable, disable: disable, syncReminders: syncReminders, heal: heal };
 })();

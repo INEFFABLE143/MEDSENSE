@@ -67,42 +67,73 @@ if (!webpush) {
 if (!enabled) console.warn("Push notifications off:", disableReason);
 
 // Storage: Neon / Postgres when DATABASE_URL is set, else MongoDB when MONGODB_URI is set,
-// otherwise memory (lost on restart).
-let col = null, pool = null; const mem = new Map();
+// otherwise memory (lost on restart — subscribers are re-added when they next open the site).
+let col = null, pool = null, pgInit = null, mongoInit = null; const mem = new Map();
 const COLS = ["sub", "updates", "items", "tz", "last"];
-async function pg() {
-  if (pool || !env("DATABASE_URL")) return pool;
-  const { Pool } = require("pg");
-  // Neon requires SSL; rejectUnauthorized:false avoids intermittent CA issues on Render
-  const p = new Pool({
-    connectionString: env("DATABASE_URL"),
-    ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
-    max: 3,
-    idleTimeoutMillis: 20000,
-    connectionTimeoutMillis: 10000
-  });
-  await p.query(`CREATE TABLE IF NOT EXISTS push_subs (
-    endpoint TEXT PRIMARY KEY, sub JSONB, updates BOOLEAN DEFAULT FALSE, items JSONB DEFAULT '[]',
-    tz INTEGER DEFAULT 0, last JSONB DEFAULT '[]', created TIMESTAMPTZ DEFAULT NOW())`);
-  console.log("Push: connected to Postgres (Neon)");
-  return (pool = p);
+const storageName = () => env("DATABASE_URL") ? "postgres" : env("MONGODB_URI") ? "mongodb" : "memory";
+
+function pg() {
+  if (!env("DATABASE_URL")) return Promise.resolve(null);
+  if (pgInit) return pgInit;
+  pgInit = (async () => {
+    const { Pool } = require("pg");
+    // Neon requires SSL; rejectUnauthorized:false avoids intermittent CA issues on Render
+    const p = new Pool({
+      connectionString: env("DATABASE_URL"),
+      ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
+      max: 3,
+      idleTimeoutMillis: 20000,
+      connectionTimeoutMillis: 15000,
+      keepAlive: true
+    });
+    // FIX: Neon closes idle connections (scale-to-zero). Without an 'error' listener Node treats that
+    // as an uncaught exception and the whole server crashes, which silently kills push + reminders.
+    p.on("error", (e) => console.warn("Push: idle Postgres connection dropped (will reconnect):", e.message));
+    try {
+      await p.query(`CREATE TABLE IF NOT EXISTS push_subs (
+        endpoint TEXT PRIMARY KEY, sub JSONB, updates BOOLEAN DEFAULT FALSE, items JSONB DEFAULT '[]',
+        tz INTEGER DEFAULT 0, last JSONB DEFAULT '[]', created TIMESTAMPTZ DEFAULT NOW())`);
+    } catch (e) {
+      pgInit = null;            // allow a retry on the next call instead of caching the failure forever
+      p.end().catch(() => {});
+      throw e;
+    }
+    console.log("Push: connected to Postgres (Neon)");
+    return (pool = p);
+  })();
+  return pgInit;
 }
-async function db() {
-  if (col || !env("MONGODB_URI") || env("DATABASE_URL")) return col;
-  const { MongoClient } = require("mongodb");
-  const client = new MongoClient(env("MONGODB_URI"));
-  await client.connect();
-  col = client.db("medsense").collection("push");
-  await col.createIndex({ endpoint: 1 }, { unique: true });
-  console.log("Push: connected to MongoDB");
-  return col;
+// One automatic retry: the first query after Neon wakes up can hit a dead pooled connection.
+async function pq(sql, params) {
+  const p = await pg();
+  try { return await p.query(sql, params); }
+  catch (e) {
+    await new Promise((r) => setTimeout(r, 600));
+    return p.query(sql, params);
+  }
+}
+function db() {
+  if (!env("MONGODB_URI") || env("DATABASE_URL")) return Promise.resolve(null);
+  if (col) return Promise.resolve(col);
+  if (mongoInit) return mongoInit;
+  mongoInit = (async () => {
+    try {
+      const { MongoClient } = require("mongodb");
+      const client = new MongoClient(env("MONGODB_URI"));
+      await client.connect();
+      const c = client.db("medsense").collection("push");
+      await c.createIndex({ endpoint: 1 }, { unique: true });
+      console.log("Push: connected to MongoDB");
+      return (col = c);
+    } catch (e) { mongoInit = null; throw e; }
+  })();
+  return mongoInit;
 }
 async function upsert(endpoint, fields) {
-  const p = await pg();
-  if (p) {
+  if (env("DATABASE_URL")) {
     const keys = Object.keys(fields).filter((k) => COLS.includes(k));
     const vals = keys.map((k) => (k === "updates" || k === "tz") ? fields[k] : JSON.stringify(fields[k]));
-    return p.query(
+    return pq(
       `INSERT INTO push_subs (endpoint, ${keys.join(", ")}) VALUES ($1, ${keys.map((_, i) => "$" + (i + 2)).join(", ")})
        ON CONFLICT (endpoint) DO UPDATE SET ${keys.map((k) => k + " = EXCLUDED." + k).join(", ")}`, [endpoint, ...vals]);
   }
@@ -111,23 +142,34 @@ async function upsert(endpoint, fields) {
   mem.set(endpoint, Object.assign(mem.get(endpoint) || { endpoint }, fields));
 }
 async function remove(endpoint) {
-  const p = await pg(); if (p) return p.query("DELETE FROM push_subs WHERE endpoint = $1", [endpoint]);
+  if (env("DATABASE_URL")) return pq("DELETE FROM push_subs WHERE endpoint = $1", [endpoint]);
   const c = await db(); if (c) return c.deleteOne({ endpoint }); mem.delete(endpoint);
 }
 async function all(filter) {
   filter = filter || {};
-  const p = await pg();
-  if (p) {
+  if (env("DATABASE_URL")) {
     const where = filter.updates ? "WHERE updates" : filter["items.0"] ? "WHERE jsonb_array_length(items) > 0" : "";
-    return (await p.query("SELECT endpoint, sub, updates, items, tz, last FROM push_subs " + where)).rows;
+    return (await pq("SELECT endpoint, sub, updates, items, tz, last FROM push_subs " + where)).rows;
   }
   const c = await db(); if (c) return c.find(filter).toArray();
   return [...mem.values()].filter((d) => (!filter.updates || d.updates) && (!filter["items.0"] || (d.items || []).length));
 }
 
+const lastErrors = [];
+// Returns true (delivered), "gone" (subscription expired and was removed) or false (failed, retry later)
 async function send(doc, payload) {
-  try { await webpush.sendNotification(doc.sub, JSON.stringify(payload), { TTL: 3600 }); return true; }
-  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await remove(doc.endpoint); return false; }
+  try {
+    await webpush.sendNotification(doc.sub, JSON.stringify(payload), { TTL: 3600, urgency: "high", timeout: 15000 });
+    return true;
+  } catch (e) {
+    const code = e && e.statusCode;
+    let host = ""; try { host = new URL(doc.endpoint).host; } catch (x) {}
+    lastErrors.push({ at: new Date().toISOString(), code: code || null, host, msg: String((e && (e.body || e.message)) || e).slice(0, 160) });
+    if (lastErrors.length > 15) lastErrors.shift();
+    console.warn("Push send failed:", code || "", host, String((e && (e.body || e.message)) || e).slice(0, 160));
+    if (code === 404 || code === 410) { await remove(doc.endpoint).catch(() => {}); return "gone"; }
+    return false;
+  }
 }
 const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
   crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -135,22 +177,45 @@ const same = (a, b) => typeof a === "string" && typeof b === "string" && a.lengt
 const validSub = (s) => s && typeof s.endpoint === "string" && /^https?:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth;
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").slice(0, n);
 
+// FIX: the old code only fired when the clock minute matched EXACTLY. On a sleeping host (Render free tier)
+// or with a slightly late cron/setInterval the matching minute is easily missed and the reminder never fires.
+// Now any reminder that became due within the last GRACE minutes and wasn't sent yet is sent.
+const GRACE = 10;
+let ticking = false;
+const lastTick = { at: null, sent: 0, error: null };
 async function tick() {
-  if (!enabled) return 0;
-  const now = Date.now(); let sent = 0;
-  for (const d of await all({ "items.0": { $exists: true } })) {
-    if (!d.items || !d.items.length) continue;
-    const local = new Date(now - (d.tz || 0) * 60000); // tz = browser getTimezoneOffset()
-    const hm = local.toISOString().slice(11, 16), day = local.toISOString().slice(0, 10);
-    for (const it of d.items) {
-      const key = day + " " + it.t + " " + it.n;
-      if (it.t !== hm || (d.last || []).includes(key)) continue;
-      if (await send(d, { title: "⏰ Medicine reminder", body: "Time for " + it.n, url: "/tools.html#rem", tag: "rem-" + it.t })) sent++;
-      await upsert(d.endpoint, { last: [...(d.last || []).slice(-20), key] });
-      d.last = [...(d.last || []), key];
+  if (!enabled || ticking) return 0;   // lock: cron + setInterval must not run at the same time (double sends)
+  ticking = true;
+  try {
+    const now = Date.now(); let sent = 0;
+    for (const d of await all({ "items.0": { $exists: true } })) {
+      if (!Array.isArray(d.items) || !d.items.length) continue;
+      const local = new Date(now - (d.tz || 0) * 60000); // tz = browser getTimezoneOffset()
+      const nowMin = local.getUTCHours() * 60 + local.getUTCMinutes();
+      let last = Array.isArray(d.last) ? d.last : [];
+      for (const it of d.items) {
+        const m = /^(\d\d):(\d\d)$/.exec(it.t || "");
+        if (!m) continue;
+        const diff = (nowMin - (+m[1] * 60 + +m[2]) + 1440) % 1440;   // minutes since it was due
+        if (diff > GRACE) continue;
+        const day = new Date(local.getTime() - diff * 60000).toISOString().slice(0, 10);
+        const key = day + " " + it.t + " " + it.n;
+        if (last.includes(key)) continue;
+        const r = await send(d, { title: "⏰ Medicine reminder", body: "Time for " + it.n, url: "/tools.html#rem", tag: "rem-" + it.t + "-" + String(it.n).slice(0, 24) });
+        if (r === "gone") break;
+        if (r === true) {
+          sent++;
+          last = [...last.slice(-39), key];
+          await upsert(d.endpoint, { last });
+        }
+      }
     }
-  }
-  return sent;
+    lastTick.at = new Date().toISOString(); lastTick.sent = sent; lastTick.error = null;
+    return sent;
+  } catch (e) {
+    lastTick.at = new Date().toISOString(); lastTick.error = e.message;
+    throw e;
+  } finally { ticking = false; }
 }
 
 module.exports = function (app) {
@@ -158,7 +223,8 @@ module.exports = function (app) {
   app.get("/api/push/config", (req, res) => res.json({
     enabled,
     key: enabled ? PUB : null,
-    reason: enabled ? null : disableReason
+    reason: enabled ? null : disableReason,
+    storage: storageName()
   }));
 
   app.post("/api/push/subscribe", async (req, res) => {
@@ -195,14 +261,34 @@ module.exports = function (app) {
     if (!title || !body) return res.status(400).json({ error: "Title and message are required" });
     lastBroadcast = Date.now();
     const subs = await all({ updates: true }); let ok = 0;
-    for (const d of subs) if (await send(d, { title, body, url: "/#changelog", tag: "update" })) ok++;
+    for (let i = 0; i < subs.length; i += 25) {
+      const res2 = await Promise.all(subs.slice(i, i + 25).map((d) => send(d, { title, body, url: "/#changelog", tag: "update-" + Date.now() })));
+      ok += res2.filter((r) => r === true).length;
+    }
     res.json({ ok: true, sent: ok, total: subs.length });
   });
   app.get("/api/push/tick", async (req, res) => {
     if (!env("CRON_SECRET") || !same(String(req.query.key || ""), env("CRON_SECRET"))) return res.status(401).json({ error: "Unauthorized" });
     try { res.json({ ok: true, sent: await tick() }); } catch (e) { res.status(500).json({ error: "Tick failed" }); }
   });
+  // Diagnostics: /api/push/debug?key=CRON_SECRET  (shows storage, subscriber count, recent send errors)
+  app.get("/api/push/debug", async (req, res) => {
+    if (!env("CRON_SECRET") || !same(String(req.query.key || ""), env("CRON_SECRET"))) return res.status(401).json({ error: "Unauthorized" });
+    try {
+      const subs = await all();
+      res.json({
+        enabled, reason: disableReason, storage: storageName(),
+        subscribers: subs.length,
+        withReminders: subs.filter((d) => (d.items || []).length).length,
+        lastTick, recentSendErrors: lastErrors
+      });
+    } catch (e) { res.status(500).json({ error: e.message }); }
+  });
   // While the server is awake it also checks every minute on its own.
-  if (enabled) setInterval(() => tick().catch(() => {}), 60000);
-  pg().then(db).catch((e) => console.warn("Database connection failed:", e.message));
+  if (enabled) {
+    setInterval(() => tick().catch((e) => console.warn("Push tick failed:", e.message)), 60000);
+    setTimeout(() => tick().catch(() => {}), 5000);
+  }
+  console.log("Push: storage =", storageName());
+  Promise.resolve().then(pg).then(db).catch((e) => console.warn("Database connection failed:", e.message));
 };
