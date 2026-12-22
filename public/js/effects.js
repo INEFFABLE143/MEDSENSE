@@ -1,6 +1,6 @@
-/* Med Sense — visual effects inspired by React Bits, rewritten in plain JS
-   (the site is not a React app). Everything switches off for
-   "reduce motion" users and nothing touches the medical content itself. */
+/* Med Sense — polished visual effects (vanilla JS)
+   Inspired by modern motion libraries, rewritten for plain HTML.
+   All effects respect prefers-reduced-motion and never alter medical content. */
 (function () {
   "use strict";
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,102 +46,131 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     function size() {
       var w = hero.clientWidth, hh = hero.clientHeight;
-      c.width = Math.max(1, w * dpr * .6) | 0; c.height = Math.max(1, hh * dpr * .6) | 0; // render small, scale up: cheap
+      c.width = Math.max(1, w * dpr * .6) | 0; c.height = Math.max(1, hh * dpr * .6) | 0;
       gl.viewport(0, 0, c.width, c.height);
     }
     function colors() {
-      return isDark()
-        ? [[.10, .65, .62], [.45, .35, .95], [.50, .95, .82]]   // teal → violet → mint
-        : [[.50, .94, .82], [.20, .75, .70], [.75, .85, 1.0]];  // mint → teal → sky
+      if (isDark()) {
+        gl.uniform3f(U.c1, 0.04, 0.22, 0.24); gl.uniform3f(U.c2, 0.06, 0.42, 0.40); gl.uniform3f(U.c3, 0.12, 0.55, 0.50);
+      } else {
+        gl.uniform3f(U.c1, 0.05, 0.28, 0.30); gl.uniform3f(U.c2, 0.08, 0.48, 0.45); gl.uniform3f(U.c3, 0.18, 0.62, 0.55);
+      }
     }
-    function frame(now) {
-      raf = 0;
-      if (!visible || document.hidden) return;
-      mouse[0] += (target[0] - mouse[0]) * .05; mouse[1] += (target[1] - mouse[1]) * .05;
-      var col = colors();
-      gl.uniform2f(U.r, c.width, c.height); gl.uniform1f(U.t, (now - start) / 1000);
-      gl.uniform3fv(U.c1, col[0]); gl.uniform3fv(U.c2, col[1]); gl.uniform3fv(U.c3, col[2]);
+    function draw(now) {
+      if (!visible) { raf = 0; return; }
+      var t = (now - start) / 1000;
+      mouse[0] += (target[0] - mouse[0]) * 0.06;
+      mouse[1] += (target[1] - mouse[1]) * 0.06;
+      gl.uniform2f(U.r, c.width, c.height);
+      gl.uniform1f(U.t, t);
       gl.uniform2f(U.m, mouse[0], mouse[1]);
-      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      colors();
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      raf = requestAnimationFrame(frame);
+      raf = requestAnimationFrame(draw);
     }
-    function go() { if (!raf) raf = requestAnimationFrame(frame); }
-    size(); c.classList.add("on");
-    new ResizeObserver(size).observe(hero);
-    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) go(); }).observe(hero);
-    document.addEventListener("visibilitychange", go);
-    if (finePointer) hero.addEventListener("pointermove", function (e) {
-      var r = hero.getBoundingClientRect();
-      target = [(e.clientX - r.left) / r.width - .5, (e.clientY - r.top) / r.height - .5];
-    });
-    go();
+    size(); colors();
+    c.classList.add("on");
+    if (finePointer) {
+      hero.addEventListener("pointermove", function (e) {
+        var rect = hero.getBoundingClientRect();
+        target[0] = (e.clientX - rect.left) / rect.width * 2 - 1;
+        target[1] = 1 - (e.clientY - rect.top) / rect.height * 2;
+      }, { passive: true });
+    }
+    var io = new IntersectionObserver(function (ents) {
+      visible = ents[0].isIntersecting;
+      if (visible && !raf) raf = requestAnimationFrame(draw);
+    }, { threshold: 0.05 });
+    io.observe(hero);
+    addEventListener("resize", size);
+    raf = requestAnimationFrame(draw);
   }
 
-  /* ---------- 2. Split text title + blur-in subtitle ---------- */
+  /* ---------- 2. Split text animation for titles ---------- */
   function splitText(el) {
-    if (reduce || !el || el.dataset.fx || el.children.length) return;
-    var text = el.textContent; el.dataset.fx = "1";
-    el.setAttribute("aria-label", text); el.classList.add("fx-split");
-    el.innerHTML = Array.from(text).map(function (ch, i) {
-      return ch === " " ? '<span class="sp" aria-hidden="true"> </span>'
-        : '<span class="ch" aria-hidden="true" style="--i:' + i + '">' + ch.replace(/[&<>]/g, "") + "</span>";
+    if (!el || reduce || el.classList.contains("fx-split")) return;
+    var text = el.textContent.trim();
+    if (!text) return;
+    el.classList.add("fx-split");
+    el.setAttribute("aria-label", text);
+    el.innerHTML = text.split("").map(function (ch, i) {
+      if (ch === " ") return '<span class="sp">&nbsp;</span>';
+      return '<span class="ch" style="--i:' + i + '">' + ch + "</span>";
     }).join("");
   }
 
-  /* ---------- 3. Spotlight + tilt cards ---------- */
-  var SPOT = ".card,.audience-card,.stat,.box,.seek-box";
-  var TILT = ".audience-card,.stat";
+  /* ---------- 3. Spotlight + gentle tilt on cards ---------- */
+  var SPOT = ".card,.audience-card,.box,.ms-link,.stat,.tool-card,.lib-card";
   function enhanceCard(el) {
-    if (el.dataset.fxc) return; el.dataset.fxc = "1";
+    if (el.__fx || reduce) return;
+    el.__fx = true;
     el.classList.add("fx-spot");
-    if (!finePointer || reduce) return;
-    var tilt = el.matches(TILT);
-    if (tilt) el.classList.add("fx-tilt");
-    el.addEventListener("pointermove", function (e) {
-      var r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      el.style.setProperty("--mx", x + "px"); el.style.setProperty("--my", y + "px");
-      if (tilt) el.style.transform = "perspective(700px) rotateX(" + ((.5 - y / r.height) * 6).toFixed(2) +
-        "deg) rotateY(" + ((x / r.width - .5) * 6).toFixed(2) + "deg) translateY(-2px)";
-    });
-    if (tilt) el.addEventListener("pointerleave", function () { el.style.transform = ""; });
+    if (!finePointer) return;
+    el.classList.add("fx-tilt");
+    var rect, mx = 0.5, my = 0.5;
+    function onMove(e) {
+      rect = el.getBoundingClientRect();
+      mx = (e.clientX - rect.left) / rect.width;
+      my = (e.clientY - rect.top) / rect.height;
+      el.style.setProperty("--mx", (mx * 100) + "%");
+      el.style.setProperty("--my", (my * 100) + "%");
+      var rx = (my - 0.5) * -6;
+      var ry = (mx - 0.5) * 6;
+      el.style.transform = "perspective(800px) rotateX(" + rx + "deg) rotateY(" + ry + "deg) translateZ(0)";
+    }
+    function onLeave() {
+      el.style.transform = "";
+      el.style.setProperty("--mx", "50%");
+      el.style.setProperty("--my", "50%");
+    }
+    el.addEventListener("pointermove", onMove, { passive: true });
+    el.addEventListener("pointerleave", onLeave);
   }
 
   /* ---------- 4. Fade-in on scroll (staggered) ---------- */
-  var io = ("IntersectionObserver" in window && !reduce) ? new IntersectionObserver(function (entries) {
-    var n = 0;
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      e.target.style.setProperty("--d", Math.min(n++ * 45, 360) + "ms");
-      e.target.classList.add("shown"); io.unobserve(e.target);
-    });
-  }, { rootMargin: "0px 0px -5% 0px" }) : null;
   function fadeIn(el) {
-    if (!io || el.dataset.fxi) return; el.dataset.fxi = "1";
-    el.classList.add("fx-in"); io.observe(el);
+    if (el.__fade || reduce) { el.classList.add("fx-in", "shown"); return; }
+    el.__fade = true;
+    el.classList.add("fx-in");
+    var delay = (Math.random() * 120) | 0;
+    el.style.setProperty("--d", delay + "ms");
+    var io = new IntersectionObserver(function (ents) {
+      if (ents[0].isIntersecting) {
+        el.classList.add("shown");
+        io.disconnect();
+      }
+    }, { threshold: 0.12, rootMargin: "0px 0px -30px 0px" });
+    io.observe(el);
   }
 
-  /* ---------- 5. Count-up numbers in stat boxes ---------- */
+  /* ---------- 5. Count-up for stats ---------- */
   function countUp(el) {
-    if (el.dataset.fxn) return; el.dataset.fxn = "1";
-    var m = el.textContent.trim().match(/^([\d,]+)(\+?)$/);
-    if (!m || reduce) return;
-    var end = parseInt(m[1].replace(/,/g, ""), 10), suf = m[2], t0 = 0, dur = 1100;
-    if (!end || end < 5) return;
-    var fmt = function (v) { return v.toLocaleString("en-IN") + suf; };
-    var final = el.textContent;
-    el.textContent = fmt(0);
+    if (el.__count || reduce) return;
+    var raw = el.textContent.replace(/[^\d.]/g, "");
+    var target = parseFloat(raw);
+    if (!target || isNaN(target)) return;
+    el.__count = true;
+    var suffix = el.textContent.replace(/[\d.,\s]/g, "") || "";
+    var isInt = target === Math.floor(target);
+    var start = 0, duration = 1100, startTime = null;
     function step(now) {
-      if (!t0) t0 = now;
-      var p = Math.min((now - t0) / dur, 1), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = p < 1 ? fmt(Math.round(end * e)) : final;
+      if (!startTime) startTime = now;
+      var p = Math.min(1, (now - startTime) / duration);
+      var ease = 1 - Math.pow(1 - p, 3);
+      var val = start + (target - start) * ease;
+      el.textContent = (isInt ? Math.round(val) : val.toFixed(1)) + suffix;
       if (p < 1) requestAnimationFrame(step);
     }
-    var ob = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { ob.disconnect(); requestAnimationFrame(step); } });
-    ob.observe(el);
+    var io = new IntersectionObserver(function (ents) {
+      if (ents[0].isIntersecting) {
+        requestAnimationFrame(step);
+        io.disconnect();
+      }
+    }, { threshold: 0.4 });
+    io.observe(el);
   }
 
-  /* ---------- 6. Click sparks on buttons, links and cards ---------- */
+  /* ---------- 6. Click sparks (micro feedback) ---------- */
   function sparks() {
     if (reduce) return;
     var cv = document.createElement("canvas"), ctx = cv.getContext("2d"), list = [], running = false;
@@ -163,20 +192,69 @@
       if (list.length) requestAnimationFrame(loop); else running = false;
     }
     document.addEventListener("pointerdown", function (e) {
-      if (!e.target.closest("a,button,.chip,.card,.audience-card")) return;
+      if (!e.target.closest("a,button,.chip,.card,.audience-card,.ms-link,.btn")) return;
       var col = isDark() ? "#7ff0d0" : "#0f8a82", now = performance.now();
       for (var i = 0; i < 8; i++) list.push({ x: e.clientX, y: e.clientY, a: (Math.PI * 2 * i) / 8, t: now, col: col });
       if (!running) { running = true; requestAnimationFrame(loop); }
     }, { passive: true });
   }
 
-  /* ---------- wire up (works with the hash-routed pages that re-render #app) ---------- */
+  /* ---------- 7. Soft ripple on primary buttons ---------- */
+  function ripples() {
+    if (reduce) return;
+    document.addEventListener("pointerdown", function (e) {
+      var btn = e.target.closest(".btn, button.primary, .ux-actions a, .ms-go");
+      if (!btn || btn.querySelector(".fx-ripple")) return;
+      var r = document.createElement("span");
+      r.className = "fx-ripple";
+      var rect = btn.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height) * 2.2;
+      r.style.width = r.style.height = size + "px";
+      r.style.left = (e.clientX - rect.left - size / 2) + "px";
+      r.style.top = (e.clientY - rect.top - size / 2) + "px";
+      btn.style.position = btn.style.position || "relative";
+      btn.style.overflow = "hidden";
+      btn.appendChild(r);
+      setTimeout(function () { r.remove(); }, 650);
+    }, { passive: true });
+  }
+
+  /* ---------- 8. Smooth page enter for main content ---------- */
+  function pageEnter() {
+    if (reduce) return;
+    var main = document.querySelector(".main, .container > main, #app");
+    if (main && !main.classList.contains("fx-page")) {
+      main.classList.add("fx-page");
+    }
+  }
+
+  /* ---------- 9. Focus ring polish (keyboard users) ---------- */
+  function focusRing() {
+    var usingKeyboard = false;
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") usingKeyboard = true;
+    });
+    document.addEventListener("mousedown", function () { usingKeyboard = false; });
+    document.addEventListener("focusin", function (e) {
+      if (usingKeyboard && e.target.matches("a,button,input,select,textarea,[tabindex]")) {
+        e.target.classList.add("fx-focus");
+      }
+    });
+    document.addEventListener("focusout", function (e) {
+      e.target.classList.remove("fx-focus");
+    });
+  }
+
+  /* ---------- wire up ---------- */
   function scan(scope) {
     scope.querySelectorAll(SPOT).forEach(function (el) { enhanceCard(el); fadeIn(el); });
-    scope.querySelectorAll(".stat b").forEach(countUp);
-    scope.querySelectorAll(".tabs .chip").forEach(fadeIn);
+    scope.querySelectorAll(".stat b, .stat-number, [data-count]").forEach(countUp);
+    scope.querySelectorAll(".tabs .chip, .chip").forEach(fadeIn);
+    scope.querySelectorAll("h1, h2.hero-title").forEach(splitText);
   }
+
   function init() {
+    pageEnter();
     var hero = document.querySelector(".hero");
     if (hero) {
       aurora(hero);
@@ -184,12 +262,21 @@
       var sub = hero.querySelector(".subtitle"); if (sub && !reduce) sub.classList.add("fx-blur");
     }
     scan(document);
+    sparks();
+    ripples();
+    focusRing();
+
     var pending = false;
     new MutationObserver(function () {
-      if (pending) return; pending = true;
-      requestAnimationFrame(function () { pending = false; scan(document); });
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () {
+        pending = false;
+        scan(document);
+      });
     }).observe(document.body, { childList: true, subtree: true });
-    sparks();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();

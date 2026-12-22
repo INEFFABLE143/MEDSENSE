@@ -1,41 +1,183 @@
-/* Med Sense — visual effects inspired by React Bits (vanilla JS versions).
-   Aurora hero, split/blur text, spotlight + tilt cards, fade-in, count-up, click sparks. */
+/* Med Sense — polished visual effects (vanilla)
+   Aurora, split text, spotlight + tilt, fade-in, ripples, page enter, focus rings.
+   Everything disabled under prefers-reduced-motion. */
 
 /* Aurora hero background */
-.hero .fx-aurora{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
-.hero .fx-aurora.on{opacity:.85}
-.hero>:not(.fx-aurora):not(.pulse){position:relative;z-index:1}
-.hero .pulse{z-index:1}
+.hero .fx-aurora {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.hero .fx-aurora.on { opacity: 0.85; }
+.hero > :not(.fx-aurora):not(.pulse) { position: relative; z-index: 1; }
+.hero .pulse { z-index: 1; }
 
 /* Split text title */
-.fx-split .ch{display:inline-block;opacity:0;transform:translateY(.45em);filter:blur(6px);animation:fx-rise .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*38ms + 120ms)}
-.fx-split .sp{display:inline-block;width:.28em}
-@keyframes fx-rise{to{opacity:1;transform:none;filter:none}}
+.fx-split .ch {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.45em);
+  filter: blur(6px);
+  animation: fx-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 32ms + 80ms);
+}
+.fx-split .sp { display: inline-block; width: 0.28em; }
+@keyframes fx-rise {
+  to { opacity: 1; transform: none; filter: none; }
+}
 
 /* Blur-in subtitle */
-.fx-blur{animation:fx-blur .9s ease-out .45s both}
-@keyframes fx-blur{from{opacity:0;filter:blur(8px);transform:translateY(6px)}to{opacity:1;filter:none;transform:none}}
+.fx-blur {
+  animation: fx-blur 0.9s ease-out 0.4s both;
+}
+@keyframes fx-blur {
+  from { opacity: 0; filter: blur(8px); transform: translateY(8px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
 
 /* Spotlight cards */
-.fx-spot{position:relative;isolation:isolate}
-.fx-spot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .3s;
-  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(15,138,130,.16),transparent 65%)}
-.fx-spot:hover::before{opacity:1}
-[data-theme="dark"] .fx-spot::before{background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(127,240,208,.14),transparent 65%)}
+.fx-spot {
+  position: relative;
+  isolation: isolate;
+}
+.fx-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(15, 138, 130, 0.18),
+    transparent 65%
+  );
+}
+.fx-spot:hover::before { opacity: 1; }
+[data-theme="dark"] .fx-spot::before {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(127, 240, 208, 0.16),
+    transparent 65%
+  );
+}
 
-/* Tilt cards */
-.fx-tilt{transition:transform .25s ease,box-shadow .25s ease,border-color .15s;transform-style:preserve-3d;will-change:transform}
+/* Gentle 3D tilt */
+.fx-tilt {
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 0.28s ease,
+              border-color 0.2s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.fx-tilt:hover {
+  box-shadow: 0 14px 32px -12px rgba(10, 77, 78, 0.35);
+}
 
 /* Fade-in on scroll */
-.fx-in{opacity:0;transform:translateY(14px)}
-.fx-in.shown{opacity:1;transform:none;transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
-
-/* Click sparks */
-.fx-spark-layer{position:fixed;inset:0;pointer-events:none;z-index:9999}
-
-@media (prefers-reduced-motion:reduce){
-  .fx-split .ch,.fx-blur{animation:none;opacity:1;transform:none;filter:none}
-  .fx-in{opacity:1;transform:none}
-  .hero .fx-aurora,.fx-spark-layer{display:none}
+.fx-in {
+  opacity: 0;
+  transform: translateY(16px);
 }
-@media print{.fx-aurora,.fx-spark-layer{display:none!important}.fx-in,.fx-split .ch{opacity:1!important;transform:none!important;filter:none!important}}
+.fx-in.shown {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+/* Click sparks layer */
+.fx-spark-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Button ripple */
+.fx-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  animation: fx-ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+[data-theme="dark"] .fx-ripple {
+  background: rgba(127, 240, 208, 0.25);
+}
+@keyframes fx-ripple {
+  to { transform: scale(1); opacity: 0; }
+}
+
+/* Soft page enter */
+.fx-page {
+  animation: fx-page 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes fx-page {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Keyboard focus ring */
+.fx-focus {
+  outline: 3px solid rgba(15, 138, 130, 0.55) !important;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+[data-theme="dark"] .fx-focus {
+  outline-color: rgba(127, 240, 208, 0.55) !important;
+}
+
+/* Subtle hover lift for interactive elements */
+.card:hover,
+.audience-card:hover,
+.ms-link:hover {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+}
+
+/* Reduced motion – turn everything off cleanly */
+@media (prefers-reduced-motion: reduce) {
+  .fx-split .ch,
+  .fx-blur,
+  .fx-page {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .fx-in {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .hero .fx-aurora,
+  .fx-spark-layer,
+  .fx-ripple {
+    display: none !important;
+  }
+  .fx-tilt {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .fx-aurora,
+  .fx-spark-layer,
+  .fx-ripple {
+    display: none !important;
+  }
+  .fx-in,
+  .fx-split .ch,
+  .fx-page {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}

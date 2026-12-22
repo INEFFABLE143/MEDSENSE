@@ -17,15 +17,27 @@
     var h = document.createElement("b"), p = document.createElement("span");
     h.textContent = !r.length ? "Set your first reminder" : next ? "Next: " + next.n + " at " + next.t : "No more reminders due later today";
     p.textContent = r.length ? done + " of " + r.length + " doses taken · streak " + (s.c >= MSX.day(-1) ? s.streak : 0) + " day(s)" : "Your doses and streak will show here.";
-    box.append(h, p); return box;
+    box.append(h, p);
+    if ((read("medsense-refill") || []).some(function (x) { return (x.c - x.d * Math.round((Date.parse(MSX.day()) - Date.parse(x.on)) / 864e5)) / x.d <= 7; })) {
+      var w = document.createElement("span"); w.textContent = "⚠️ A medicine needs a refill soon (see More tools, My records)"; box.append(w);
+    }
+    return box;
   }
   function arrange() {
     var search = app.querySelector(".search-top");
     if (!search || app.querySelector(".ux-home")) return;
     var home = document.createElement("div"); home.className = "ux-home";
     home.innerHTML = '<nav class="ux-actions" aria-label="Main actions">' + link("checker.html", "check", "Check a medicine") + link("medicine-scan.html", "scan", "Scan a pack") + link("tools.html#rem", "bell", "Set a reminder") + link("emergency.html", "cross", "Emergency card") + "</nav>" +
-      '<details class="ux-more"><summary>More tools</summary><div>' + [["tools.html#cab", "Cabinet"], ["tools.html#log", "Dose log"], ["tools.html#ix", "Interactions"], ["tools.html#sym", "Symptoms"], ["tools.html#alt", "Generics"], ["tools.html#share", "Share card"], ["tools.html#notify", "Alerts"], ["medicine-library.html#study", "Quiz"]].map(function (t) { return '<a href="' + t[0] + '">' + t[1] + "</a>"; }).join("") + "</div></details>";
+      '<details class="ux-more"><summary>More tools</summary><div>' + [["tools.html#cab", "Cabinet"], ["tools.html#log", "Dose log"], ["tools.html#ix", "Interactions"], ["tools.html#sym", "Symptoms"], ["tools.html#alt", "Generics"], ["tools.html#share", "Share card"], ["tools.html#notify", "Alerts"], ["medicine-library.html#study", "Quiz"], ["records.html", "My records & backup"]].map(function (t) { return '<a href="' + t[0] + '">' + t[1] + "</a>"; }).join("") + "</div></details>";
     home.appendChild(today());
+    var bell = document.createElement("a"); bell.className = "ux-notify"; bell.href = "tools.html#notify"; bell.hidden = true;
+    bell.textContent = "🔔 Turn on notifications"; home.prepend(bell);
+    var granted = "Notification" in window && Notification.permission === "granted";
+    if (!granted || !("serviceWorker" in navigator)) bell.hidden = false;
+    else navigator.serviceWorker.getRegistration()
+      .then(function (r) { return r && r.pushManager && r.pushManager.getSubscription(); })
+      .then(function (s) { bell.hidden = !!s; })
+      .catch(function () { bell.hidden = false; });
     app.prepend(search); search.after(home);
     app.querySelectorAll(".howto,.section-label").forEach(function (e) { e.hidden = true; });
     app.querySelectorAll(".audience-card").forEach(function (c) {

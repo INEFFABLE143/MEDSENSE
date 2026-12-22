@@ -33,6 +33,7 @@
     { key: "directory", href: "drug-directory.html", ico: "🇮🇳", label: "Indian Drug Directory" },
     { key: "report", href: "index.html#report", ico: "🖨️", label: "Report for my doctor" },
     { key: "about", href: "index.html#about", ico: "ℹ️", label: "About & sources" },
+    { key: "records", href: "records.html", ico: "📋", label: "My records" },
     { key: "changelog", href: "index.html#changelog", ico: "✨", label: "What's new" }
   ];
 

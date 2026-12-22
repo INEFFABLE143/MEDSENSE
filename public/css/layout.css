@@ -111,3 +111,42 @@ body.ms-open .ms-side{visibility:visible;transform:none;transition-delay:0s}
   .theme-toggle{right:12px;bottom:12px;padding:9px 14px;font-size:13px}
 }
 @media print{.theme-toggle{display:none!important}}
+
+/* ---------- Polish additions (Dec 2026) ---------- */
+.ms-side {
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.32s;
+}
+body.ms-open .ms-side {
+  transition-delay: 0s;
+}
+.ms-link {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.ms-link:active {
+  transform: scale(0.97);
+}
+.ms-link.on {
+  background: rgba(127, 240, 208, 0.18);
+  box-shadow: inset 3px 0 0 #7ff0d0;
+}
+.ms-burger, .ms-go {
+  transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease;
+}
+.ms-go:active {
+  transform: scale(0.92);
+}
+.ms-progress {
+  transition: transform 0.1s linear;
+  background: linear-gradient(90deg, #0f8a82, #7ff0d0, #0f8a82);
+  background-size: 200% 100%;
+}
+body.ms-open .ms-progress {
+  left: var(--ms-side-w);
+  width: calc(100% - var(--ms-side-w));
+}
+@media (max-width: 1179px) {
+  body.ms-open .ms-progress {
+    left: 0;
+    width: 100%;
+  }
+}

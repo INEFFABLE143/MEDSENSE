@@ -225,3 +225,30 @@ The script checks the barcode check digit and that the medicine exists. UPC-A, E
 
 - On the **Tools page → Notifications** there are two buttons: **Check notifications** (shows exactly what is wrong on this device) and **Send test notification** (sends a real push and shows the push service's real answer).
 - `/api/push/debug` now lists `events`: every time a subscriber was added or removed, and why.
+
+---
+
+## UI / Animation polish (December 2026)
+
+The following improvements were applied while keeping the site 100 % vanilla JS (no React):
+
+- **Enhanced `effects.js` + `effects.css`**
+  - Smoother Aurora WebGL hero
+  - Better split-text and blur-in animations
+  - Improved card spotlight + gentle 3D tilt
+  - Staggered fade-in on scroll
+  - Count-up for statistics
+  - Click sparks + button ripple feedback
+  - Soft page-enter animation
+  - Keyboard focus-ring polish
+  - Full `prefers-reduced-motion` respect
+
+- **Sidebar & layout polish**
+  - Smoother open/close transitions
+  - Better active-link highlight
+  - Progress bar adjusts when sidebar is open on wide screens
+
+- **Records page**
+  - Fully restyled to match the rest of Med Sense (hero, cards, dark mode, sidebar)
+
+All medical content and data remain completely untouched.

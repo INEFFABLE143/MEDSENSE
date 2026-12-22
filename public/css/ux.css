@@ -32,11 +32,13 @@ body{padding-bottom:84px}
 .ux-ask>div,.ux-card{background:var(--paper,#fff);color:var(--ink,#0a2e30);border:1.5px solid var(--line,#d3e5e1);border-radius:18px;padding:20px}
 .ux-ask>div{max-width:380px;width:100%}
 .ux-ask input{width:80px;padding:8px}
-.ux-ask button,.ux-card button,.ux-share,.ux-people button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 16px;background:#0b6f69;color:#fff;cursor:pointer;margin-top:8px}
+.ux-ask button,.ux-card button,.ux-share,.ux-report,.ux-people button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 16px;background:#0b6f69;color:#fff;cursor:pointer;margin-top:8px}
 .ux-card{margin-top:16px}.ux-card progress{width:100%}
 .ux-people{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.ux-people select{font:inherit;padding:8px}.ux-people button{margin:0}
 
 /* Redesign */
+.ux-notify{display:block;margin:0 0 10px;padding:14px;border-radius:14px;background:#f4a524;color:#1d1600;font-weight:800;text-align:center;text-decoration:none}
+.ux-notify[hidden]{display:none}
 :root:not([data-theme="dark"]){--muted:#3f5f5a!important}
 .ux-redesign .hero{padding:18px 20px!important;gap:14px;min-height:0}
 .ux-redesign .hero .logo-img,.ux-redesign .hero .mark{width:48px;height:48px;border-radius:14px}
@@ -56,10 +58,13 @@ body{padding-bottom:84px}
 .ux-redesign .audience-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
 .ux-redesign .audience-card{padding:12px}
 .ux-redesign .audience-card p,.ux-redesign .card p{font-size:14px}
-.ms-ico{filter:grayscale(1) brightness(2.4)}
 html.ux-big .container{zoom:1.15}
 .ux-menu{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:65}
 .ux-menu summary{list-style:none;cursor:pointer;background:#0a4d4e;color:#fff;font-weight:800;padding:11px 16px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .ux-menu .ux-dock{position:absolute;left:auto;right:0;bottom:52px;flex-direction:column;align-items:stretch;width:190px;pointer-events:auto}
 body .ux-menu .ux-dock>.feedback-fab{margin:0!important}
 body .ms-scroll{bottom:76px}
+
+/* Keep the Dashboard link clear of page titles */
+.hero>a[href="./"]{position:absolute!important;top:14px;right:16px;margin:0!important;z-index:2}
+.ux-redesign .hero:has(>a[href="./"]){padding-top:64px!important}

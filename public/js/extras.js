@@ -63,7 +63,7 @@ window.MSX = (function () {
           if (navigator.share) navigator.share({ title: decodeURIComponent(m[2]), url: url }).catch(function () {});
           else prompt("Copy this link", url);
         };
-        main.insertBefore(btn, app);
+        app.parentNode.insertBefore(btn, app);
       };
       addEventListener("hashchange", share); share();
     }
@@ -103,6 +103,36 @@ window.MSX = (function () {
       draw();
     }
   }
+  /* daily dose history for the weekly report */
+  function snapshot() {
+    people().forEach(function (p) {
+      var r = get(key("medsense-reminders", p), []); if (!r.length) return;
+      var s = get(key("medsense-doselog", p), {}), t = s.day === day() ? s.taken || {} : {};
+      var h = get(key("medsense-history", p), {});
+      h[day()] = { due: r.length, taken: r.filter(function (x) { return t[x.t + "|" + x.n]; }).length };
+      Object.keys(h).sort().slice(0, -30).forEach(function (k) { delete h[k]; });
+      set(key("medsense-history", p), h);
+    });
+  }
+  snapshot();
+  document.addEventListener("click", function () { setTimeout(snapshot, 50); });
+  /* report a mistake, and send star ratings to the site owner */
+  function send(o) { return fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(o) }).then(function (r) { if (!r.ok) throw 0; }); }
+  document.addEventListener("click", function (e) {
+    if (e.target.id === "fb-send") { var i = document.getElementById("fb-idea"); if (i && i.value.trim()) send({ page: "feedback", text: i.value }).catch(function () {}); }
+  }, true);
+  function reportButton() {
+    var old = $(".ux-report"), app = $("#app"); if (old) old.remove();
+    if (!app || !/^#[dm]\//.test(location.hash)) return;
+    var b = document.createElement("button"); b.className = "ux-report"; b.textContent = "⚠️ Report a mistake";
+    b.onclick = function () {
+      var t = prompt("What is wrong on this page? Do not include personal health details.");
+      if (t && t.trim()) send({ page: location.hash, text: t }).then(function () { alert("Thank you. Your report was sent."); }, function () { alert("Could not send. Please try again later."); });
+    };
+    app.parentNode.insertBefore(b, app);
+  }
+  addEventListener("hashchange", reportButton);
+  document.addEventListener("DOMContentLoaded", reportButton);
   document.addEventListener("DOMContentLoaded", ready);
   return { key: key, day: day, count: count, reminders: reminders, ask: ask };
 })();

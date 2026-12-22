@@ -92,7 +92,7 @@ textarea.field{min-height:96px;resize:vertical}
 <script src="js/ux.js" defer></script>
 <script src="js/extras.js"></script>
 </head>
-<body>
+<body class="ux-redesign">
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
@@ -144,6 +144,8 @@ textarea.field{min-height:96px;resize:vertical}
       </div>
     </div>
   </div>
+  <h2>Reports and suggestions</h2>
+  <div class="box"><button type="button" id="rep">Load (uses the admin password above)</button><div id="reps" class="hint"></div></div>
   <p class="note">Send only real news. Too many notifications make people turn them off.</p>
 </div>
 </div>
@@ -213,6 +215,12 @@ textarea.field{min-height:96px;resize:vertical}
       })
       .catch(function () { out.textContent = "❌ Could not reach the server."; })
       .then(function () { b.disabled = false; });
+  };
+  $("rep").onclick = function () {
+    fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: $("pw").value }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { $("reps").innerHTML = j.error ? esc(j.error) : j.reports.map(function (r) { return "<p><b>" + esc(r.page) + "</b><br>" + esc(r.body) + "</p>"; }).join("") || "No reports yet."; })
+      .catch(function () { $("reps").textContent = "Could not reach the server."; });
   };
   preview(); drawHistory();
 })();
