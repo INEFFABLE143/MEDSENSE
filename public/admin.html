@@ -68,6 +68,17 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 @keyframes ring{0%,60%,100%{transform:rotate(0)}64%{transform:rotate(16deg)}70%{transform:rotate(-14deg)}76%{transform:rotate(10deg)}82%{transform:rotate(-6deg)}88%{transform:rotate(3deg)}}
 .bell.live{filter:drop-shadow(0 0 14px rgba(127,240,208,.8))}
 @media (prefers-reduced-motion:reduce){.bell{animation:none}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:var(--mist);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-family:var(--font-display);font-size:24px;color:var(--teal)}
+.stat span{font-size:13px;color:var(--muted);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;align-items:start}
+label{display:block;font-weight:700;font-size:14px;color:var(--pine);margin:12px 0 4px}
+label small{float:right;color:var(--muted);font-weight:600}
+.field{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:14px;font:inherit;color:var(--ink);background:var(--paper)}
+textarea.field{min-height:96px;resize:vertical}
+.preview{display:flex;gap:12px;padding:14px;border-radius:16px;background:var(--mist);overflow-wrap:anywhere}
+.preview img{width:44px;height:44px;border-radius:10px}
 </style>
 <link rel="stylesheet" href="css/effects.css">
 <script src="js/effects.js" defer></script>
@@ -77,44 +88,134 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="js/features.js" defer></script>
 <meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/ux.css">
+<script src="js/ux.js" defer></script>
+<script src="js/extras.js"></script>
 </head>
 <body>
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
-  <div><h1>Send an update</h1><p class="subtitle">Notify everyone who turned on Med Sense notifications</p></div>
+  <div><h1>Admin</h1><p class="subtitle">Site overview and notifications</p></div>
   <a class="back" href="./">&larr; Dashboard</a>
 </header>
 <div class="main">
-  <div class="box notify-card">
-    <div class="bell" aria-hidden="true">🔔</div>
-    <div class="row"><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"></div>
-    <div class="row"><input id="ti" maxlength="60" placeholder="Title, e.g. New: Student quiz"></div>
-    <div class="row"><input id="bo" maxlength="200" placeholder="Message, e.g. Test yourself on drug classes in My health tools"></div>
-    <div class="row"><button type="button" id="preset" class="opt">Fill “tools update” message</button><button id="go">Send to all subscribers</button></div>
-    <p id="out" class="hint"></p>
+  <h2>Site overview</h2>
+  <div class="stats">
+    <div class="stat"><b id="s-dis">…</b><span>Diseases</span></div>
+    <div class="stat"><b id="s-med">…</b><span>Medicines</span></div>
+    <div class="stat"><b id="s-ing">…</b><span>Ingredients</span></div>
+    <div class="stat"><b id="s-disb">…</b><span>Indian Drug Directory</span></div>
+    <div class="stat"><b id="s-push">…</b><span id="s-store">Notifications</span></div>
   </div>
-  <p class="note">Send only real news. Too many notifications make people turn them off. After deploying the tools update, use the preset then Send.</p>
+
+  <h2>Subscribers</h2>
+  <div class="box">
+    <label for="key">Diagnostics key (CRON_SECRET)</label>
+    <div class="row"><input id="key" type="password" autocomplete="off"><button type="button" id="load">Show subscribers</button></div>
+    <div id="subs" class="hint">Enter the key to see subscriber numbers and recent send errors.</div>
+  </div>
+
+  <h2>Send an update</h2>
+  <div class="cols">
+    <div class="box">
+      <label for="pw">Admin password</label>
+      <input id="pw" class="field" type="password" autocomplete="current-password">
+      <label for="ti">Title <small id="c-ti">0/60</small></label>
+      <input id="ti" class="field" maxlength="60" placeholder="New: Student quiz">
+      <label for="bo">Message <small id="c-bo">0/200</small></label>
+      <textarea id="bo" class="field" maxlength="200" placeholder="Test yourself on drug classes in My health tools"></textarea>
+      <div class="chips">
+        <button type="button" class="chip" data-p="0">Tools update</button>
+        <button type="button" class="chip" data-p="1">New medicines</button>
+        <button type="button" class="chip" data-p="2">Maintenance</button>
+      </div>
+      <div class="row" style="margin-top:14px"><button type="button" id="go">Send to all subscribers</button></div>
+      <p id="out" class="hint" role="status"></p>
+    </div>
+    <div>
+      <div class="box">
+        <h3>Preview</h3>
+        <div class="preview"><img src="img/icon-192.png" alt=""><div><b id="p-ti"></b><p id="p-bo"></p></div></div>
+      </div>
+      <div class="box">
+        <h3>Sent from this browser</h3>
+        <div id="hist" class="hint"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Send only real news. Too many notifications make people turn them off.</p>
 </div>
 </div>
 <script>
-document.getElementById("preset").onclick = function () {
-  document.getElementById("ti").value = "Med Sense tools update";
-  document.getElementById("bo").value = "New: interaction check, dose log, symptom helper, share cards & flashcards in My health tools. Open What's new for details.";
-};
-document.getElementById("go").onclick = function () {
-  var b = this, out = document.getElementById("out");
-  var t = document.getElementById("ti").value.trim(), m = document.getElementById("bo").value.trim();
-  if (!t || !m) { out.textContent = "Add a title and a message."; return; }
-  if (!confirm("Send \"" + t + "\" to all subscribers?")) return;
-  b.disabled = true; out.textContent = "Sending…";
-  fetch("/api/push/broadcast", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password: document.getElementById("pw").value, title: t, body: m }) })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { out.textContent = j.error ? "❌ " + j.error : "✅ Sent to " + j.sent + " of " + j.total + " subscribers."; })
-    .catch(function () { out.textContent = "❌ Could not reach the server."; })
-    .then(function () { b.disabled = false; });
-};
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function get(url) { return fetch(url).then(function (r) { if (!r.ok) throw r.status; return r.json(); }); }
+  function count(url, id) {
+    get(url).then(function (d) { $(id).textContent = Object.keys(d).length.toLocaleString("en-IN"); })
+      .catch(function () { $(id).textContent = "—"; });
+  }
+  count("/api/diseases-all", "s-dis"); count("/api/medicines-all", "s-med"); count("/api/ingredients-all", "s-ing");
+  get("/api/disb/stats").then(function (j) { $("s-disb").textContent = j.ready ? "Ready" : "Off"; }).catch(function () { $("s-disb").textContent = "—"; });
+  get("/api/push/config").then(function (j) {
+    $("s-push").textContent = j.enabled ? "On" : "Off";
+    $("s-store").textContent = j.enabled ? "Notifications (" + j.storage + ")" : (j.reason || "Notifications");
+  }).catch(function () { $("s-push").textContent = "—"; });
+
+  $("load").onclick = function () {
+    var out = $("subs"), k = $("key").value;
+    if (!k) { out.textContent = "Enter the diagnostics key first."; return; }
+    out.textContent = "Loading…";
+    get("/api/push/debug?key=" + encodeURIComponent(k)).then(function (j) {
+      var errs = (j.recentSendErrors || []).slice(-5).reverse();
+      out.innerHTML = "<p><b>" + Number(j.subscribers) + "</b> subscribers, <b>" + Number(j.withReminders) + "</b> with reminders</p>" +
+        (errs.length ? "<p>Recent send errors:</p>" + errs.map(function (e) { return "<p>" + esc(e.at) + " · " + esc(e.code || "") + " " + esc(e.msg) + "</p>"; }).join("") : "<p>No recent send errors.</p>");
+    }).catch(function (s) { out.textContent = s === 401 ? "Wrong key. Use the CRON_SECRET value from your server settings." : "Could not load. Check that the server is running."; });
+  };
+
+  function preview() {
+    $("c-ti").textContent = $("ti").value.length + "/60";
+    $("c-bo").textContent = $("bo").value.length + "/200";
+    $("p-ti").textContent = $("ti").value || "Your title";
+    $("p-bo").textContent = $("bo").value || "Your message";
+  }
+  $("ti").oninput = $("bo").oninput = preview;
+  var PRESETS = [
+    ["Med Sense tools update", "New: interaction check, dose log, symptom helper, share cards & flashcards in My health tools. Open What's new for details."],
+    ["New medicines added", "We have added more medicines to Med Sense. Open the app to browse them."],
+    ["Scheduled maintenance", "Med Sense will be briefly unavailable for maintenance. Please don't rely on reminders during this time."]
+  ];
+  Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (b) {
+    b.onclick = function () { $("ti").value = PRESETS[b.dataset.p][0]; $("bo").value = PRESETS[b.dataset.p][1]; preview(); };
+  });
+
+  var HK = "medsense-admin-history";
+  function history() { try { return JSON.parse(localStorage.getItem(HK)) || []; } catch (e) { return []; } }
+  function drawHistory() {
+    $("hist").innerHTML = history().map(function (h) { return "<p><b>" + esc(h.t) + "</b><br>" + esc(h.at) + " · " + esc(h.r) + "</p>"; }).join("") || "Nothing sent yet.";
+  }
+
+  $("go").onclick = function () {
+    var b = this, out = $("out"), t = $("ti").value.trim(), m = $("bo").value.trim();
+    if (!$("pw").value || !t || !m) { out.textContent = "Enter the password, a title and a message."; return; }
+    if (!confirm('Send "' + t + '" to all subscribers?')) return;
+    b.disabled = true; out.textContent = "Sending…";
+    fetch("/api/push/broadcast", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: $("pw").value, title: t, body: m }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.error) { out.textContent = "❌ " + j.error; return; }
+        var res = "Sent to " + j.sent + " of " + j.total;
+        out.textContent = "✅ " + res + " subscribers.";
+        try { var h = history(); h.unshift({ t: t, at: new Date().toLocaleString("en-IN"), r: res }); localStorage.setItem(HK, JSON.stringify(h.slice(0, 5))); } catch (e) {}
+        drawHistory();
+      })
+      .catch(function () { out.textContent = "❌ Could not reach the server."; })
+      .then(function () { b.disabled = false; });
+  };
+  preview(); drawHistory();
+})();
 </script>
 </body>
 </html>

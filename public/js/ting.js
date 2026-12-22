@@ -29,10 +29,11 @@ window.MSTing = (function () {
         o.start(start);
         o.stop(start + dur + 0.02);
       }
-      // High “ting” + soft lower harmonic
-      tone(1320, now, 0.18, 0.22);
-      tone(1760, now + 0.08, 0.22, 0.12);
-      return new Promise(function (res) { setTimeout(res, 400); });
+      for (var i = 0; i < 5; i++) { // 4 seconds in total
+        tone(1320, now + i * 0.8, 0.6, 0.22);
+        tone(1760, now + i * 0.8 + 0.15, 0.65, 0.12);
+      }
+      return new Promise(function (res) { setTimeout(res, 4000); });
     } catch (e) {
       return Promise.resolve();
     }

@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v20";
+const CACHE = "medsense-v24";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,11 @@ const ASSETS = [
   "./css/layout.css",
   "./css/medicine-library.css",
   "./css/effects.css",
+  "./css/ux.css",
+  "./js/ux.js",
+  "./js/extras.js",
+  "./js/redesign.js",
+  "./emergency.html",
   "./js/theme.js",
   "./js/install.js",
   "./js/sidebar.js",
@@ -90,7 +95,7 @@ self.addEventListener("push", (event) => {
     // Tell any open Med Sense tabs to play the in-app ting
     try {
       const list = await clients.matchAll({ type: "window", includeUncontrolled: true });
-      list.forEach((c) => { try { c.postMessage({ type: "ms-ting" }); } catch (e) {} });
+      list.forEach((c) => { try { c.postMessage({ type: "ms-ting", due: d.due, t: d.t }); } catch (e) {} });
     } catch (e) {}
     // System notification (OS picks the sound on most phones)
     await self.registration.showNotification(d.title || "Med Sense", {

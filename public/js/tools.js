@@ -21,7 +21,7 @@
     var k = find(name);
     return core(k ? M[k].ingredient : name);
   };
-  var today = function () { return new Date().toISOString().slice(0, 10); };
+  var today = function () { return MSX.day(); };
 
   // ---- Common high-risk educational pairs (ingredient keywords) ----
   // This is a small teaching list, not a complete interaction database.
@@ -151,7 +151,7 @@
   $("ixgo").onclick = checkIx;
 
   // 3. Reminders
-  var RK = "medsense-reminders";
+  var RK = MSX.key("medsense-reminders");
   function drawRem() {
     var r = load(RK);
     $("remout").innerHTML = r.map(function (x, i) {
@@ -169,44 +169,30 @@
     var r = load(RK); r.push({ n: n, t: t }); r.sort(function (a, b) { return a.t < b.t ? -1 : 1; });
     save(RK, r); $("remn").value = ""; drawRem(); syncRem(); drawLog();
   };
-  function syncRem() { if (window.MSPush) MSPush.syncReminders(load(RK)); }
+  function syncRem() { if (window.MSPush) MSPush.syncReminders(MSX.reminders()); }
   var fired = {}, pushOn = false;
   setInterval(function () {
     if (pushOn) return;
     var d = new Date(), now = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-    load(RK).forEach(function (x) {
+    MSX.reminders().forEach(function (x) {
       var key = d.toDateString() + x.t + x.n;
-      if (x.t !== now || fired[key]) return;
+      if (x.t !== now || (x.d && x.d !== today()) || fired[key]) return;
       fired[key] = 1;
-      var msg = "Time for " + x.n;
       if (window.MSTing) MSTing.play();
       if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification("Med Sense reminder", { body: msg, icon: "img/icon-192.png", silent: false });
-        } catch (e) { alert("⏰ " + msg); }
-      } else alert("⏰ " + msg);
+        try { new Notification("Med Sense reminder", { body: "Time for " + x.n, icon: "img/icon-192.png" }); } catch (e) {}
+      }
+      MSX.ask(x.n, x.o || x.t);
     });
   }, 20000);
 
   // 4. Dose log
-  var LK = "medsense-doselog"; // { day: "YYYY-MM-DD", taken: { "08:00|Med": true }, streak: n, lastDay: "..." }
+  var LK = MSX.key("medsense-doselog"); // { day: "YYYY-MM-DD", taken: { "08:00|Med": true }, streak: n, lastDay: "..." }
   function drawLog() {
     var state = loadObj(LK, { day: today(), taken: {}, streak: 0, lastDay: "" });
-    if (state.day !== today()) {
-      // new day — update streak if previous day had any taken entries
-      var had = Object.keys(state.taken || {}).length > 0;
-      if (state.lastDay) {
-        var prev = new Date(state.day + "T12:00:00");
-        var expected = new Date(prev); expected.setDate(expected.getDate() + 1);
-        var expStr = expected.toISOString().slice(0, 10);
-        if (today() === expStr && had) state.streak = (state.streak || 0) + 1;
-        else if (today() !== state.day) state.streak = had && today() === expStr ? (state.streak || 0) + 1 : 0;
-      }
-      state.lastDay = state.day;
-      state.day = today();
-      state.taken = {};
-      saveObj(LK, state);
-    }
+    if (state.c === undefined && state.streak) { state.c = MSX.day(-1); saveObj(LK, state); }
+    if (state.day !== today()) { state.day = today(); state.taken = {}; saveObj(LK, state); }
+    if (state.c && state.c < MSX.day(-1)) state.streak = 0;
     $("logstreak").textContent = "Streak: " + (state.streak || 0) + " day" + ((state.streak || 0) === 1 ? "" : "s");
     var r = load(RK);
     if (!r.length) {
@@ -225,7 +211,7 @@
         if (st.day !== today()) { st.day = today(); st.taken = {}; }
         st.taken = st.taken || {};
         if (st.taken[b.dataset.k]) delete st.taken[b.dataset.k];
-        else st.taken[b.dataset.k] = true;
+        else { st.taken[b.dataset.k] = true; MSX.count(st); }
         saveObj(LK, st);
         drawLog();
       };
@@ -237,7 +223,7 @@
   };
 
   // 5. Cabinet (expiry + qty)
-  var CK = "medsense-cabinet";
+  var CK = MSX.key("medsense-cabinet");
   function drawCab() {
     var c = load(CK), td = today(), soon = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
     var seen = {}, dup = [];
@@ -397,7 +383,7 @@
     $("non").disabled = true;
     $("nstatus").textContent = "Turning on…";
     MSPush.enable()
-      .then(function () { return MSPush.syncReminders(load(RK)); })
+      .then(function () { return MSPush.syncReminders(MSX.reminders()); })
       .then(function () {
         $("nstatus").textContent = "✅ Notifications are on. Reminders can arrive even when Med Sense is closed.";
       })

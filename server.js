@@ -746,6 +746,18 @@ app.get("/api/barcode/:code", (req, res) => {
 });
 
 // Fallback to the SPA for any non-API route
+// Shareable pages with link previews
+app.get("/share/:kind/:name", (req, res, next) => {
+  const set = req.params.kind === "d" ? diseases : req.params.kind === "m" ? medicines : null;
+  const name = req.params.name;
+  if (!set || !Object.prototype.hasOwnProperty.call(set, name)) return next();
+  const r = set[name];
+  const e = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const text = req.params.kind === "d" ? r.symptoms : r.purpose;
+  const base = req.protocol + "://" + req.get("host");
+  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(name)} - Med Sense</title><meta name="description" content="${e(text)}"><meta property="og:title" content="${e(name)} - Med Sense"><meta property="og:description" content="${e(text)}"><meta property="og:image" content="${e(base)}/img/icon-512.png"></head><body style="font-family:sans-serif;max-width:640px;margin:auto;padding:20px"><h1>${e(name)}</h1><p>${e(text)}</p><p><a href="/#${req.params.kind}/${encodeURIComponent(name)}">Read full details</a></p><p><small>Source: Med Sense database. ${r.reviewed ? "Last reviewed: " + e(r.reviewed) : "No review date recorded."} Educational information only; ask a doctor or pharmacist.</small></p></body></html>`);
+});
+
 require("./push")(app);
 
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));

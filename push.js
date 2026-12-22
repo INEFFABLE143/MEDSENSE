@@ -137,7 +137,7 @@ function db() {
   })();
   return mongoInit;
 }
-async function upsert(endpoint, fields) {
+async function upsertRaw(endpoint, fields) {
   if (env("DATABASE_URL")) {
     const keys = Object.keys(fields).filter((k) => COLS.includes(k));
     const vals = keys.map((k) => (k === "updates" || k === "tz") ? fields[k] : JSON.stringify(fields[k]));
@@ -149,9 +149,33 @@ async function upsert(endpoint, fields) {
   if (c) return c.updateOne({ endpoint }, { $set: fields, $setOnInsert: { created: new Date() } }, { upsert: true });
   mem.set(endpoint, Object.assign(mem.get(endpoint) || { endpoint }, fields));
 }
-async function remove(endpoint) {
+async function removeRaw(endpoint) {
   if (env("DATABASE_URL")) return pq("DELETE FROM push_subs WHERE endpoint = $1", [endpoint]);
   const c = await db(); if (c) return c.deleteOne({ endpoint }); mem.delete(endpoint);
+}
+// Reminder list kept in memory, so the every-minute check does not wake the database (Neon can sleep).
+// Assumes one server instance; reloaded every 6 hours as a safety net.
+let remCache = null, remAt = 0, remVer = 0;
+async function reminderDocs() {
+  if (remCache && Date.now() - remAt < 6 * 3600e3) return remCache;
+  const ver = remVer;
+  const docs = await all({ "items.0": { $exists: true } });
+  if (ver === remVer) { remCache = docs; remAt = Date.now(); }
+  return docs;
+}
+function forget() { remCache = null; remVer++; }
+async function upsert(endpoint, fields) {
+  const r = await upsertRaw(endpoint, fields);
+  if (Object.keys(fields).join() === "last") { // sent-marker only: update the copy in place
+    const d = remCache && remCache.find((x) => x.endpoint === endpoint);
+    if (d) d.last = fields.last;
+  } else forget();
+  return r;
+}
+async function remove(endpoint) {
+  const r = await removeRaw(endpoint);
+  forget();
+  return r;
 }
 async function all(filter) {
   filter = filter || {};
@@ -215,7 +239,7 @@ async function tick() {
   ticking = true;
   try {
     const now = Date.now(); let sent = 0;
-    for (const d of await all({ "items.0": { $exists: true } })) {
+    for (const d of await reminderDocs()) {
       if (!Array.isArray(d.items) || !d.items.length) continue;
       const local = new Date(now - (d.tz || 0) * 60000); // tz = browser getTimezoneOffset()
       const nowMin = local.getUTCHours() * 60 + local.getUTCMinutes();
@@ -227,8 +251,9 @@ async function tick() {
         if (diff > GRACE) continue;
         const day = new Date(local.getTime() - diff * 60000).toISOString().slice(0, 10);
         const key = day + " " + it.t + " " + it.n;
+        if (it.d && it.d !== day) continue; // one-off "remind me again"
         if (last.includes(key)) continue;
-        const r = await send(d, { title: "⏰ Medicine reminder", body: "Time for " + it.n, url: "/tools.html#rem", tag: "rem-" + it.t + "-" + String(it.n).slice(0, 24) });
+        const r = await send(d, { title: "⏰ Medicine reminder", body: "Time for " + it.n, url: "/tools.html?due=" + encodeURIComponent(it.n) + "&t=" + encodeURIComponent(it.o || it.t) + "#rem", due: it.n, t: it.o || it.t, tag: "rem-" + it.t + "-" + String(it.n).slice(0, 24) });
         if (r === "gone") break;
         if (r === true) {
           sent++;
@@ -279,7 +304,7 @@ module.exports = function (app) {
     const b = req.body || {};
     if (!enabled || !validSub(b.sub)) return res.status(400).json({ error: "Enable notifications first" });
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30)
-      .filter((x) => x && /^\d\d:\d\d$/.test(x.t)).map((x) => ({ n: clean(x.n, 80), t: x.t }));
+      .filter((x) => x && /^\d\d:\d\d$/.test(x.t)).map((x) => ({ n: clean(x.n, 80), t: x.t, d: x.d ? clean(x.d, 10) : undefined, o: x.o ? clean(x.o, 5) : undefined }));
     const tz = Math.max(-840, Math.min(840, parseInt(b.tz, 10) || 0));
     try { await upsert(b.sub.endpoint, { sub: b.sub, items, tz }); res.json({ ok: true, count: items.length }); }
     catch (e) { res.status(500).json({ error: "Could not save" }); }

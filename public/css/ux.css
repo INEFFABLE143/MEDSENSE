@@ -1,0 +1,65 @@
+/* Med Sense: tools bar and usability tips. Delete this file and js/ux.js to undo. */
+.ux-tools{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding:12px 40px;border-bottom:1px solid var(--line,#d3e5e1);background:var(--paper,#f6fbfa)}
+.ux-tools a{flex:none;text-decoration:none;font-weight:700;font-size:14px;color:var(--pine,#0a4d4e);padding:10px 16px;border-radius:99px;border:1.5px solid var(--line,#d3e5e1)}
+.ux-tools a:hover{background:var(--mist,#eaf6f3);border-color:var(--teal,#0f8a82)}
+.ux-field{flex:1;min-width:160px;display:flex;flex-direction:column;gap:4px;align-self:flex-end}
+.ux-field>span{font-size:13px;font-weight:700;color:var(--pine,#0a4d4e)}
+.row .ux-field>input,.row .ux-field>textarea{width:100%;flex:none;min-width:0}
+.ux-msg{flex-basis:100%;color:#b42318;font-weight:700;font-size:14px}
+[data-theme="dark"] .ux-msg{color:#ffb4ab}
+input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#d64545!important}
+.ux-danger{color:#b42318!important;border-color:#d64545!important;margin-left:12px}
+[data-theme="dark"] .ux-danger{color:#ffb4ab!important}
+.ux-loading::before{content:"";display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2.5px solid var(--line,#d3e5e1);border-top-color:var(--teal,#0f8a82);border-radius:50%;animation:ux-spin .8s linear infinite}
+@keyframes ux-spin{to{transform:rotate(360deg)}}
+.main p{max-width:70ch}
+.main .notify-card p{margin-left:auto;margin-right:auto}
+@media(max-width:700px){.ux-tools{padding:10px 20px}}
+@media(prefers-reduced-motion:reduce){.ux-loading::before{animation:none}}
+@media print{.ux-tools{display:none}}
+
+/* One dock for the floating buttons, so they cannot overlap */
+.ux-dock{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:65;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;pointer-events:none}
+body .ux-dock>button{position:static!important;margin:0!important;width:auto!important;pointer-events:auto;font-size:13px!important;line-height:1.2;padding:11px 14px!important;white-space:nowrap}
+body .ux-dock>.feedback-fab{margin-right:auto!important}
+body .ms-scroll{bottom:76px}
+@media(max-width:379px){body .ux-dock>button{font-size:12px!important;padding:10px!important}body .ms-scroll{bottom:116px}}
+body{padding-bottom:84px}
+@media print{.ux-dock{display:none}}
+.ux-short{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;padding:14px 20px}
+.ux-short a{text-decoration:none;text-align:center;font-weight:800;padding:18px 10px;border-radius:16px;background:#0b6f69;color:#fff}
+.ux-ask{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.ux-ask>div,.ux-card{background:var(--paper,#fff);color:var(--ink,#0a2e30);border:1.5px solid var(--line,#d3e5e1);border-radius:18px;padding:20px}
+.ux-ask>div{max-width:380px;width:100%}
+.ux-ask input{width:80px;padding:8px}
+.ux-ask button,.ux-card button,.ux-share,.ux-people button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 16px;background:#0b6f69;color:#fff;cursor:pointer;margin-top:8px}
+.ux-card{margin-top:16px}.ux-card progress{width:100%}
+.ux-people{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.ux-people select{font:inherit;padding:8px}.ux-people button{margin:0}
+
+/* Redesign */
+:root:not([data-theme="dark"]){--muted:#3f5f5a!important}
+.ux-redesign .hero{padding:18px 20px!important;gap:14px;min-height:0}
+.ux-redesign .hero .logo-img,.ux-redesign .hero .mark{width:48px;height:48px;border-radius:14px}
+.ux-redesign .hero h1{font-size:28px!important}
+.ux-redesign .hero .subtitle{font-size:14px;margin-top:2px}
+.ux-redesign .hero .pulse,.ux-redesign .hero .fx-aurora{display:none}
+.ux-redesign .main{padding-top:18px}
+.ux-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0 10px;padding:0;border:0;background:none}
+.ux-actions a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:16px;background:#0b6f69;color:#fff;text-decoration:none;font-weight:800;font-size:15px;text-align:center}
+.ux-ico{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ux-more{margin:10px 0;border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}
+.ux-more summary{cursor:pointer;font-weight:800;color:var(--pine)}
+.ux-more>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ux-more>div>a{padding:9px 14px;border:1.5px solid var(--line);border-radius:99px;text-decoration:none;font-weight:700;color:var(--pine)}
+.ux-today{display:block;margin:10px 0 16px;padding:16px;border-radius:16px;background:var(--mist);border-left:5px solid #0b6f69;color:var(--ink);text-decoration:none}
+.ux-today b,.ux-today span{display:block}
+.ux-redesign .audience-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+.ux-redesign .audience-card{padding:12px}
+.ux-redesign .audience-card p,.ux-redesign .card p{font-size:14px}
+.ms-ico{filter:grayscale(1) brightness(2.4)}
+html.ux-big .container{zoom:1.15}
+.ux-menu{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:65}
+.ux-menu summary{list-style:none;cursor:pointer;background:#0a4d4e;color:#fff;font-weight:800;padding:11px 16px;border-radius:99px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ux-menu .ux-dock{position:absolute;left:auto;right:0;bottom:52px;flex-direction:column;align-items:stretch;width:190px;pointer-events:auto}
+body .ux-menu .ux-dock>.feedback-fab{margin:0!important}
+body .ms-scroll{bottom:76px}
