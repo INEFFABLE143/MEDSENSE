@@ -31,3 +31,8 @@ body .ms-scroll{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
 @media(max-width:379px){body .ms-scroll{bottom:184px}}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.mo-splash{display:none}}
 @media print{.mo-nav,.mo-splash{display:none!important}}
+
+/* Circular reveal on every page change */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:mo-circle .55s ease-in both;mix-blend-mode:normal}
+@keyframes mo-circle{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}

@@ -70,4 +70,14 @@
   requestAnimationFrame(function () {
     document.querySelectorAll(".fx-in").forEach(function (el, i) { el.style.setProperty("--d", (i % 8) * 70 + "ms"); });
   });
+
+  /* every other section rises in too; content stays visible if animation is unsupported */
+  if (!reduce && document.body.animate) {
+    var box = document.querySelector(".main") || document.body, n = 0;
+    Array.prototype.forEach.call(box.children, function (el) {
+      if (/^(SCRIPT|STYLE|NAV|CANVAS)$/.test(el.tagName) || el.matches(".fx-in,.mo-splash,.fx-spark-layer") || getComputedStyle(el).position === "fixed") return;
+      el.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }],
+        { duration: 450, delay: Math.min(n++, 8) * 70, easing: "ease-out", fill: "backwards" });
+    });
+  }
 })();
