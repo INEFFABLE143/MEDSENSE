@@ -13,14 +13,9 @@
     s.innerHTML = '<div><img src="img/med-sense-icon.svg" alt=""></div><b>Med Sense</b><span>Medicine, made clear.</span><svg viewBox="0 0 400 60"><path pathLength="1" d="M0 34H120l8-8 8 8h14l8 10 10-40 10 48 8-18h24l8-8 8 8H400"/></svg>';
     document.body.appendChild(s);
     setTimeout(function () {
-      var t0 = performance.now(), max = Math.hypot(innerWidth, innerHeight) / 2 + 2;
-      (function step(now) {
-        var p = Math.min(1, Math.max(0, now - t0) / 650);
-        s.style.setProperty("--r", (p * p * max) + "px");
-        if (p < 1) requestAnimationFrame(step);
-      })(t0);
-    }, 1700);
-    setTimeout(function () { s.remove(); }, 2450);
+      s.classList.add("out");
+    }, 1400);
+    setTimeout(function () { s.remove(); }, 1850);
   }
 
   function icon(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }

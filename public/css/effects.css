@@ -22,13 +22,12 @@
   display: inline-block;
   opacity: 0;
   transform: translateY(0.45em);
-  filter: blur(6px);
   animation: fx-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   animation-delay: calc(var(--i) * 32ms + 80ms);
 }
 .fx-split .sp { display: inline-block; width: 0.28em; }
 @keyframes fx-rise {
-  to { opacity: 1; transform: none; filter: none; }
+  to { opacity: 1; transform: none; }
 }
 
 /* Blur-in subtitle */
@@ -36,8 +35,8 @@
   animation: fx-blur 0.9s ease-out 0.4s both;
 }
 @keyframes fx-blur {
-  from { opacity: 0; filter: blur(8px); transform: translateY(8px); }
-  to { opacity: 1; filter: none; transform: none; }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Spotlight cards */

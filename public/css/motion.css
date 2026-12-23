@@ -4,7 +4,8 @@
 
 /* Splash, then a circle opens onto the page */
 .mo-splash{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(circle at 50% 45%,#0f5a55,#041b1b 70%);color:#eafffa;font-weight:800;pointer-events:none;
-  --r:0px;-webkit-mask:radial-gradient(circle,transparent var(--r),#000 calc(var(--r) + 1px));mask:radial-gradient(circle,transparent var(--r),#000 calc(var(--r) + 1px))}
+  transition:opacity .4s ease}
+.mo-splash.out{opacity:0}
 .mo-splash img{width:72px;height:72px;animation:mo-pop .6s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes mo-pop{from{opacity:0;transform:scale(.6)}}
 

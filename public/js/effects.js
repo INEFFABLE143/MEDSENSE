@@ -105,7 +105,7 @@
     if (el.__fx || reduce) return;
     el.__fx = true;
     el.classList.add("fx-spot");
-    if (!finePointer) return;
+    if (true) return; /* tilt off: it repainted cards on every mouse move */
     el.classList.add("fx-tilt");
     var rect, mx = 0.5, my = 0.5;
     function onMove(e) {
@@ -257,12 +257,10 @@
     pageEnter();
     var hero = document.querySelector(".hero");
     if (hero) {
-      aurora(hero);
       splitText(hero.querySelector("h1"));
       var sub = hero.querySelector(".subtitle"); if (sub && !reduce) sub.classList.add("fx-blur");
     }
     scan(document);
-    sparks();
     ripples();
     focusRing();
 

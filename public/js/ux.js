@@ -106,7 +106,8 @@
   function init() {
     try { if (localStorage.getItem("ux-big")) document.documentElement.classList.add("ux-big"); } catch (e) {}
     labels(); refresh(); dock(); setTimeout(dock, 500);
-    new MutationObserver(function () { refresh(); dock(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    var queued = false;
+    new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; refresh(); dock(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
