@@ -17,6 +17,8 @@ const ASSETS = [
   "./css/effects.css",
   "./css/ux.css",
   "./css/motion.css",
+  "./css/glass.css",
+  "./js/glass.js",
   "./js/motion.js",
   "./js/ux.js",
   "./js/extras.js",

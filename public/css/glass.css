@@ -1,0 +1,34 @@
+/* Med Sense video look: deep teal stage, mint-edged liquid glass. Dark theme only.
+   To undo: remove the glass.css / glass.js tags. */
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+html[data-theme="dark"]{--font-display:"Poppins","Segoe UI",sans-serif;--font-body:"Poppins","Segoe UI",sans-serif;
+  --ink:#f1fffc;--muted:#b4d6d2;--mint:#6ff2cf;--pine:#8ff5dc;--teal:#2cc9b2;--line:rgba(127,240,215,.26);
+  --paper:rgba(6,44,50,.62);--mist:rgba(70,200,180,.16);
+  --g-bg:linear-gradient(150deg,rgba(120,255,230,.11),rgba(6,48,54,.55) 45%,rgba(3,30,38,.66));
+  --g-edge:inset 0 1px 0 rgba(215,255,247,.28),inset 0 0 22px rgba(80,230,205,.07),0 14px 36px -16px rgba(0,8,12,.85);
+  background:#021a22}
+html[data-theme="dark"] body{font-family:var(--font-body);background:transparent!important}
+.ms-stage,.ms-ecg{display:none}
+[data-theme="dark"] .ms-stage{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
+[data-theme="dark"] .ms-ecg{display:block;position:fixed;left:0;bottom:0;width:100%;height:90px;z-index:-1;pointer-events:none;opacity:.75}
+.ms-ecg path{fill:none;stroke:#8ffbe4;stroke-width:2;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 6px #37e6c0)}
+
+[data-theme="dark"] .container{background:rgba(3,34,42,.55)!important;border:1px solid rgba(127,240,215,.3)!important;box-shadow:var(--g-edge),0 0 70px -30px #37e6c0!important}
+[data-theme="dark"] :is(.card,.box,.stat,.detail,.result-header,.audience-card,.health-item,.medicine-result,.ux-card,.ux-today,.coverage-box){
+  background:var(--g-bg)!important;border:1px solid var(--line)!important;border-radius:18px;box-shadow:var(--g-edge)!important}
+/* mint accent bar, like the info cards in the video */
+[data-theme="dark"] :is(.card,.stat,.ux-today){border-left:4px solid var(--mint)!important}
+[data-theme="dark"] :is(.card:hover,.audience-card:hover){border-color:var(--mint)!important;box-shadow:var(--g-edge),0 0 28px -8px #37e6c0!important}
+[data-theme="dark"] .audience-card.on{background:linear-gradient(150deg,#14a08c,#0a6b66)!important}
+[data-theme="dark"] :is(.box.warn,.warning,.disclaimer-top,.disclaimer-sticky,.detail:last-child){background:rgba(80,58,8,.66)!important;border-color:#d99b2b!important}
+[data-theme="dark"] .redflag{background:rgba(90,20,24,.72)!important;border-color:#ff6b6b!important}
+[data-theme="dark"] .hero{background:linear-gradient(135deg,rgba(90,240,215,.16),rgba(4,44,52,.7) 55%,rgba(14,130,115,.45))!important;
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+[data-theme="dark"] :is(nav:not(.mo-nav):not(.ux-actions),.ux-tools,.site-footer){background:rgba(3,34,42,.5)!important;border-color:var(--line)!important}
+[data-theme="dark"] :is(input,textarea,select){background:rgba(2,28,36,.7)!important;border:1.5px solid var(--line);border-radius:14px}
+[data-theme="dark"] :is(input,textarea,select):focus{border-color:var(--mint)!important;box-shadow:0 0 0 3px rgba(111,242,207,.22)}
+[data-theme="dark"] :is(.ux-actions a,.ux-short a,.btn:not(.ghost):not(.fav)){background:linear-gradient(160deg,rgba(60,220,190,.5),rgba(10,110,100,.75))!important;border:1px solid rgba(160,255,235,.45);color:#fff!important;box-shadow:var(--g-edge)!important}
+[data-theme="dark"] .modal{background:#062b33!important;border:1px solid var(--line)}
+[data-theme="dark"] :is(.ms-side,.ms-topbar){background:linear-gradient(185deg,rgba(3,30,40,.92),rgba(8,82,80,.86));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+[data-theme="dark"] h1{letter-spacing:-.01em}
+@media(max-width:480px){html[data-theme="dark"] .hero h1{font-size:24px!important}}

@@ -32,7 +32,13 @@ body .ms-scroll{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
 @media(prefers-reduced-motion:reduce){@view-transition{navigation:none}.mo-splash{display:none}}
 @media print{.mo-nav,.mo-splash{display:none!important}}
 
-/* Circular reveal on every page change */
-::view-transition-old(root){animation:none}
-::view-transition-new(root){animation:mo-circle .55s ease-in both;mix-blend-mode:normal}
-@keyframes mo-circle{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
+/* Intro as in the video */
+.mo-splash{font-family:"Poppins","Segoe UI",sans-serif;background:radial-gradient(circle at 75% 15%,#12867c,transparent 55%),#021e29}
+.mo-splash div{justify-self:center;padding:26px;border-radius:36px;background:linear-gradient(145deg,#06343c,#0d7d70);border:1px solid rgba(150,255,230,.35);box-shadow:0 0 50px -8px #37e6c0}
+.mo-splash div img{width:104px;height:104px;display:block}
+.mo-splash b{font-size:36px;color:#fff;text-align:center}
+.mo-splash span{font-size:16px;font-weight:500;color:#6ff2cf;text-align:center;animation:mo-up .6s .5s both}
+.mo-splash svg{width:min(400px,90vw);height:60px;fill:none;stroke:#8ffbe4;stroke-width:2.5;filter:drop-shadow(0 0 6px #37e6c0)}
+.mo-splash path{stroke-dasharray:1;animation:mo-draw 1.4s .2s ease-out both}
+@keyframes mo-draw{from{stroke-dashoffset:1}}
+@keyframes mo-up{from{opacity:0;transform:translateY(10px)}}

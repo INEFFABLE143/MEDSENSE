@@ -1,7 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Emergency card - Med Sense</title>
-<style>body{font-family:sans-serif;max-width:480px;margin:auto;padding:20px}label{display:block;font-weight:700;margin-top:14px}input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px}button{font:inherit;padding:12px 18px;margin-top:16px}</style><link rel="stylesheet" href="css/effects.css">
-<link rel="stylesheet" href="css/motion.css">
-</head>
+<style>body{font-family:sans-serif;max-width:480px;margin:auto;padding:20px}label{display:block;font-weight:700;margin-top:14px}input,textarea{box-sizing:border-box;width:100%;font:inherit;padding:10px}button{font:inherit;padding:12px 18px;margin-top:16px}</style></head>
 <body><p><a href="./">← Dashboard</a></p><h1>🆘 Emergency card</h1><p>Saved only in this browser. Anyone using this phone can read it.</p>
 <label>Name<input id="name"></label><label>Blood group<input id="blood"></label><label>Allergies<textarea id="allergy"></textarea></label><label>Current medicines<textarea id="meds"></textarea></label><label>Emergency contact<input id="contact"></label><label>Contact phone<input id="phone" type="tel"></label><p><a id="call"></a></p><button id="save">Save card</button> <span id="ok" role="status"></span>
 <script>
@@ -10,6 +8,4 @@ try{d=JSON.parse(localStorage.getItem("medsense-emergency"))||{}}catch(e){}
 function call(){var p=$("phone").value.trim();$("call").textContent=p?"📞 Call "+($("contact").value||p):"";$("call").href="tel:"+p.replace(/[^0-9+]/g,"")}
 F.forEach(function(i){$(i).value=d[i]||""});call();
 $("save").onclick=function(){F.forEach(function(i){d[i]=$(i).value});try{localStorage.setItem("medsense-emergency",JSON.stringify(d));$("ok").textContent="Saved"}catch(e){$("ok").textContent="Could not save in this browser"}call()};
-</script><script src="js/effects.js"></script>
-<script src="js/motion.js"></script>
-</body></html>
+</script></body></html>

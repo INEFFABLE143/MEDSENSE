@@ -10,7 +10,7 @@
     put("mo-seen", "1");
     var s = document.createElement("div");
     s.className = "mo-splash"; s.setAttribute("aria-hidden", "true");
-    s.innerHTML = '<img src="img/med-sense-icon.svg" alt="">Med Sense';
+    s.innerHTML = '<div><img src="img/med-sense-icon.svg" alt=""></div><b>Med Sense</b><span>Medicine, made clear.</span><svg viewBox="0 0 400 60"><path pathLength="1" d="M0 34H120l8-8 8 8h14l8 10 10-40 10 48 8-18h24l8-8 8 8H400"/></svg>';
     document.body.appendChild(s);
     setTimeout(function () {
       var t0 = performance.now(), max = Math.hypot(innerWidth, innerHeight) / 2 + 2;
@@ -19,8 +19,8 @@
         s.style.setProperty("--r", (p * p * max) + "px");
         if (p < 1) requestAnimationFrame(step);
       })(t0);
-    }, 700);
-    setTimeout(function () { s.remove(); }, 1450);
+    }, 1700);
+    setTimeout(function () { s.remove(); }, 2450);
   }
 
   function icon(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
@@ -70,14 +70,4 @@
   requestAnimationFrame(function () {
     document.querySelectorAll(".fx-in").forEach(function (el, i) { el.style.setProperty("--d", (i % 8) * 70 + "ms"); });
   });
-
-  /* every other section rises in too; content stays visible if animation is unsupported */
-  if (!reduce && document.body.animate) {
-    var box = document.querySelector(".main") || document.body, n = 0;
-    Array.prototype.forEach.call(box.children, function (el) {
-      if (/^(SCRIPT|STYLE|NAV|CANVAS)$/.test(el.tagName) || el.matches(".fx-in,.mo-splash,.fx-spark-layer") || getComputedStyle(el).position === "fixed") return;
-      el.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }],
-        { duration: 450, delay: Math.min(n++, 8) * 70, easing: "ease-out", fill: "backwards" });
-    });
-  }
 })();
