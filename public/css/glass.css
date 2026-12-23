@@ -32,3 +32,23 @@ html[data-theme="dark"] body{font-family:var(--font-body);background:transparent
 [data-theme="dark"] :is(.ms-side,.ms-topbar){background:linear-gradient(185deg,rgba(3,30,40,.92),rgba(8,82,80,.86));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
 [data-theme="dark"] h1{letter-spacing:-.01em}
 @media(max-width:480px){html[data-theme="dark"] .hero h1{font-size:24px!important}}
+
+/* ---------- Full glass pass ---------- */
+[data-theme="dark"]{--blur:blur(18px) saturate(1.5)}
+[data-theme="dark"] .container{background:rgba(3,40,48,.28)!important;position:relative}
+/* blur sits on a pseudo-element so fixed popups inside are not trapped */
+[data-theme="dark"] .container::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+[data-theme="dark"] :is(.card,.box,.stat,.detail,.audience-card,.health-item,.ux-today,.ux-card,.coverage-box,.medicine-result,.ux-actions a,.ux-short a,.chip,.tags a,.drop,input,select,textarea,.ms-burger,.ms-go,.theme-toggle,.ux-dock>button){-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+[data-theme="dark"] :is(.ux-actions,.ux-more,.ux-home){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+[data-theme="dark"] :is(.ms-side,.ms-topbar){background:linear-gradient(175deg,rgba(150,255,235,.12),rgba(4,48,56,.4) 40%,rgba(10,110,100,.3))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border-right:1px solid var(--line);box-shadow:inset -1px 0 0 rgba(215,255,247,.18),0 0 40px rgba(0,10,14,.45)}
+[data-theme="dark"] .ms-link.on{background:linear-gradient(150deg,rgba(150,255,230,.28),rgba(60,200,180,.12));box-shadow:inset 3px 0 0 var(--mint),inset 0 1px 0 rgba(255,255,255,.3)}
+[data-theme="dark"] *::-webkit-scrollbar-track,[data-theme="dark"] *::-webkit-scrollbar-corner{background:#032a32}
+
+/* Voice button: same height as the search box */
+.search-top{align-items:stretch!important}
+.search-top #voiceBtn{margin:0!important;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 20px!important;border-radius:14px;white-space:nowrap}
+.search-top input{margin:0}
+[data-theme="dark"] .search-top #voiceBtn{background:linear-gradient(160deg,rgba(60,220,190,.45),rgba(10,110,100,.6))!important;border:1.5px solid rgba(160,255,235,.45)!important;color:#fff!important;box-shadow:var(--g-edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@media(max-width:480px){.search-top{flex-wrap:nowrap!important}.search-top #q{min-width:0!important}.search-top #voiceBtn{padding:0 14px!important;font-size:14px}}
+[data-theme="dark"] .ux-notify{background:linear-gradient(160deg,rgba(255,190,60,.55),rgba(190,120,10,.45))!important;color:#fff!important;border:1px solid rgba(255,215,130,.6);box-shadow:var(--g-edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
