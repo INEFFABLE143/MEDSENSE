@@ -44,3 +44,18 @@ body.em a{color:var(--teal,#0b6f69)}
 /* Study quiz: long answers wrap inside their button */
 .opts{grid-template-columns:minmax(0,1fr)}
 .opts .opt{min-width:0;overflow-wrap:anywhere}
+
+/* Scan-to-open footer: printed pages only */
+.ms-print-invite{display:none}
+@media print{
+  .ms-print-invite{display:flex!important;align-items:center;gap:12px;margin-top:18px;padding-top:10px;border-top:1px solid #999;color:#000;font-size:12px;line-height:1.4;break-inside:avoid}
+  .ms-print-invite img{width:2.8cm;height:2.8cm}
+}
+
+/* Install banner: full width on phones, centred on larger screens */
+html body .ms-install{left:12px;right:12px;transform:none;max-width:420px;margin:0 auto;bottom:88px}
+html body .ms-install p{min-width:0}
+html body .ms-install button{width:auto;margin:0;flex:none;white-space:nowrap}
+html body .ms-install .ms-install-go{padding:9px 14px!important;background:#7ff0d0!important;color:#062a33!important;-webkit-text-fill-color:#062a33}
+html body .ms-install .ms-install-x{padding:8px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#c9ece6!important}
+@media print{.ux-menu,.ms-install,.ms-install-fab{display:none!important}}

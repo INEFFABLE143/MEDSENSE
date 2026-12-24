@@ -79,6 +79,7 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/glass.css">
 <link rel="stylesheet" href="css/fixes.css">
+<script src="js/invite.js"></script>
 </head>
 <body class="ux-redesign">
 <script src="js/sidebar.js"></script>
@@ -206,7 +207,7 @@ input[type=text]{width:100%;max-width:360px;padding:10px 14px;border:1.5px solid
       var sb=document.getElementById("shareRes");
       if(sb)sb.onclick=function(){
         var url=location.origin+"/index.html#m/"+encodeURIComponent(m.name);
-        if(navigator.share)navigator.share({title:m.name,text:m.purpose||m.name,url:url}).catch(function(){});
+        if(navigator.share)navigator.share({title:m.name,text:(m.purpose||m.name)+"\n"+window.MS_INVITE,url:url}).catch(function(){});
         else{try{navigator.clipboard.writeText(url);sb.textContent="Copied";setTimeout(function(){sb.textContent="Share"},1200)}catch(e){prompt("Copy:",url)}}
       };
       return;

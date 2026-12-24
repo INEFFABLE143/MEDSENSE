@@ -43,7 +43,7 @@
     var l = get("medsense-visits", []); l.push({ w: $("vw").value.trim(), d: $("vd").value, t: $("vt").value }); set("medsense-visits", l); draw();
   };
   $("print").onclick = function () { window.print(); };
-  $("share").onclick = function () { var t = "Med Sense dose report\n" + report.join("\n"); if (navigator.share) navigator.share({ text: t }).catch(function () {}); else prompt("Copy the report", t); };
+  $("share").onclick = function () { var t = "Med Sense dose report\n" + report.join("\n") + "\n\n" + window.MS_INVITE; if (navigator.share) navigator.share({ text: t }).catch(function () {}); else prompt("Copy the report", t); };
   function mine(k) { return /^(medsense|ux-)/.test(k); }
   $("save").onclick = function () {
     var o = {}; Object.keys(localStorage).filter(mine).forEach(function (k) { o[k] = localStorage.getItem(k); });

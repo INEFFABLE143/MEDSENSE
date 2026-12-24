@@ -60,7 +60,7 @@ window.MSX = (function () {
         var btn = document.createElement("button"); btn.className = "ux-share"; btn.textContent = "🔗 Share this page";
         btn.onclick = function () {
           var url = location.origin + "/share/" + m[1] + "/" + m[2];
-          if (navigator.share) navigator.share({ title: decodeURIComponent(m[2]), url: url }).catch(function () {});
+          if (navigator.share) navigator.share({ title: decodeURIComponent(m[2]), text: window.MS_INVITE, url: url }).catch(function () {});
           else prompt("Copy this link", url);
         };
         app.parentNode.insertBefore(btn, app);
@@ -88,7 +88,7 @@ window.MSX = (function () {
         card.innerHTML = "<h3>Your progress: " + level + "</h3><p>" + s.right + " correct out of " + s.total + " (" + (s.total ? Math.round(100 * s.right / s.total) : 0) + "%)</p><p>Daily quiz: " + Math.min(today, 5) + ' of 5 questions</p><progress max="5" value="' + Math.min(today, 5) + '"></progress><p>Daily streak: ' + streak + " day(s)</p><button type=\"button\">Share my result</button>";
         card.querySelector("button").onclick = function () {
           var text = "My Med Sense quiz: " + level + ", " + s.right + "/" + s.total + " correct, " + streak + "-day streak.";
-          if (navigator.share) navigator.share({ text: text }).catch(function () {}); else prompt("Copy your result", text);
+          if (navigator.share) navigator.share({ text: text + "\n" + window.MS_INVITE }).catch(function () {}); else prompt("Copy your result", text);
         };
       };
       document.addEventListener("click", function (e) {

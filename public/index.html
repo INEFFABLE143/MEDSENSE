@@ -295,6 +295,7 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 <link rel="stylesheet" href="css/glass.css">
 <script src="js/overdose.js"></script>
 <link rel="stylesheet" href="css/fixes.css">
+<script src="js/invite.js"></script>
 </head>
 <body class="ux-redesign">
 <script src="js/sidebar.js"></script>
@@ -423,7 +424,7 @@ function recentHtml(){
 }
 function shareSheet(kind,name){
   const url=location.origin+location.pathname+"#"+(kind==="d"?"d/":"m/")+encodeURIComponent(name);
-  const text="Med Sense (educational): "+name+" — "+url;
+  const text="Med Sense (educational): "+name+" — "+url+"\n"+window.MS_INVITE;
   return '<div class="share-row no-print">'+
     '<button type="button" class="btn ghost" data-copy="'+esc(url)+'">Copy link</button>'+
     '<button type="button" class="btn ghost" data-share="'+esc(text)+'" data-url="'+esc(url)+'">Share</button>'+

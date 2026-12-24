@@ -331,7 +331,7 @@
       (m.purpose ? "Purpose: " + m.purpose + "\n" : "") +
       (m.uses ? "Uses (educational): " + m.uses + "\n" : "") +
       (m.precautions ? "Precautions: " + m.precautions + "\n" : "") +
-      "\nEducational only — confirm with a doctor or pharmacist.\nhttps://medsense.app";
+      "\nEducational only — confirm with a doctor or pharmacist.\n" + window.MS_INVITE;
     out.innerHTML = '<div class="share-card" id="sharetext">' + esc(text).replace(/\n/g, "<br>") + "</div>" +
       '<div class="row" style="margin-top:12px"><button id="sharecopy">Copy text</button>' +
       (navigator.share ? '<button id="sharesys" class="opt">Share…</button>' : "") + "</div>";

@@ -24,7 +24,7 @@
       ".ms-install b{display:block;font-weight:800;font-size:14px;margin-bottom:2px}" +
       ".ms-install .ms-install-go{border:0;border-radius:99px;padding:8px 14px;font:700 13px Manrope,sans-serif;" +
       "background:#7ff0d0;color:#062a33;cursor:pointer}" +
-      ".ms-install .ms-install-x{border:0;background:transparent;color:#c9ece6;font-size:18px;cursor:pointer;line-height:1;padding:4px 6px}" +
+      ".ms-install .ms-install-x{border:0;background:transparent;color:#c9ece6;font-size:13px;cursor:pointer;line-height:1;padding:4px 6px}" +
       ".ms-install-fab{position:fixed;right:16px;bottom:64px;z-index:64;border:0;border-radius:99px;" +
       "padding:10px 16px;font:700 13px Manrope,sans-serif;background:#0a4d4e;color:#fff;" +
       "box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}" +
@@ -41,9 +41,9 @@
     el.className = "ms-install";
     el.setAttribute("role", "dialog");
     el.innerHTML =
-      "<p><b>Add Med Sense to your device</b>Open it like an app from your home screen or desktop</p>" +
-      "<button type=\"button\" class=\"ms-install-go\">Add icon</button>" +
-      "<button type=\"button\" class=\"ms-install-x\" aria-label=\"Dismiss\">×</button>";
+      "<p><b>Install Med Sense</b>Open it like an app from your home screen</p>" +
+      "<button type=\"button\" class=\"ms-install-go\">" + (deferred ? "Install" : "Show how") + "</button>" +
+      "<button type=\"button\" class=\"ms-install-x\">Not now</button>";
     document.body.appendChild(el);
     el.querySelector(".ms-install-go").onclick = function () { triggerInstall(); };
     el.querySelector(".ms-install-x").onclick = function () {
@@ -115,6 +115,6 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (isStandalone()) return;
     // iOS never fires beforeinstallprompt — show fab with instructions
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !dismissed()) ensureFab();
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !dismissed()) showBanner();
   });
 })();

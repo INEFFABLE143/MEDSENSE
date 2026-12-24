@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v35";
+const CACHE = "medsense-v36";
 const ASSETS = [
   "./",
   "./index.html",
@@ -20,6 +20,8 @@ const ASSETS = [
   "./css/glass.css",
   "./css/fixes.css",
   "./how-to.html",
+  "./js/invite.js",
+  "./img/site-qr.png",
   "./video/poster.jpg",
   "./js/overdose.js",
   "./js/motion.js",
