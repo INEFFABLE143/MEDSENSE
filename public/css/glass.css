@@ -52,3 +52,7 @@ html[data-theme="dark"] body{font-family:var(--font-body);background:transparent
     radial-gradient(65% 55% at 4% 38%,rgba(70,120,190,.30),transparent 70%),
     radial-gradient(80% 50% at 60% 105%,rgba(40,160,140,.34),transparent 70%),
     linear-gradient(165deg,#0a2b3a,#08333a 50%,#05202c)}
+.od-card{border:2px solid #ff6b6b!important;border-radius:16px;padding:14px 16px;margin:14px 0;background:#fdecec;color:#6d1111}
+.od-card h3{margin:0 0 6px}.od-card p{margin:6px 0}
+[data-theme="dark"] .od-card{background:rgba(110,22,28,.75)!important;color:#fff}
+[data-theme="dark"] .od-card :is(h3,p,b){color:#fff}

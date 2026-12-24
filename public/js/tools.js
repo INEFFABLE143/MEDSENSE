@@ -19,6 +19,7 @@
   };
   var ingsOf = function (name) {
     var k = find(name);
+    if (k && M[k].actives && M[k].actives.length) return M[k].actives.map(function (x) { return x.toLowerCase(); });
     return core(k ? M[k].ingredient : name);
   };
   var today = function () { return MSX.day(); };
@@ -26,7 +27,13 @@
   // ---- Common high-risk educational pairs (ingredient keywords) ----
   // This is a small teaching list, not a complete interaction database.
   var PAIRS = [
-    { a: ["warfarin", "acenocoumarol"], b: ["ibuprofen", "diclofenac", "naproxen", "aspirin", "nimesulide", "mefenamic"], level: "high",
+    { a: ["aspirin", "acetylsalicylic"], b: ["ibuprofen"], level: "high", oral: true,
+      msg: "Higher risk of stomach bleeding, and ibuprofen can weaken the heart protection of low-dose aspirin. Ask a doctor or pharmacist before taking both." },
+    { a: ["ibuprofen", "diclofenac", "naproxen", "nimesulide", "mefenamic"], b: ["ibuprofen", "diclofenac", "naproxen", "nimesulide", "mefenamic"], level: "high", oral: true,
+      msg: "Two anti-inflammatory painkillers (NSAIDs) together raise the risk of stomach bleeding and kidney harm. Do not combine them unless a doctor says so." },
+    { a: ["aspirin", "acetylsalicylic"], b: ["diclofenac", "naproxen", "nimesulide", "mefenamic"], level: "high", oral: true,
+      msg: "Aspirin with another anti-inflammatory painkiller raises the risk of stomach bleeding. Ask a doctor or pharmacist first." },
+    { a: ["warfarin", "acenocoumarol"], b: ["ibuprofen", "diclofenac", "naproxen", "aspirin", "acetylsalicylic", "nimesulide", "mefenamic"], level: "high",
       msg: "Blood thinners + NSAIDs can raise bleeding risk. Ask a doctor or pharmacist before combining." },
     { a: ["warfarin", "acenocoumarol"], b: ["paracetamol", "acetaminophen"], level: "moderate",
       msg: "High or repeated paracetamol doses can affect warfarin control. Stay within labeled amounts and get INR checked if used often." },
@@ -104,6 +111,8 @@
     for (var i = 0; i < bags.length; i++) {
       for (var j = i + 1; j < bags.length; j++) {
         PAIRS.forEach(function (p) {
+          if (p.oral && /gel|cream|ointment|balm/i.test(bags[i].name + " " + bags[j].name)) return;
+          if (p.oral && bags[i].name.toLowerCase() === bags[j].name.toLowerCase()) return;
           var left = bags[i].keys.some(function (k) { return p.a.some(function (a) { return k.indexOf(a) >= 0; }); });
           var right = bags[j].keys.some(function (k) { return p.b.some(function (b) { return k.indexOf(b) >= 0; }); });
           var left2 = bags[j].keys.some(function (k) { return p.a.some(function (a) { return k.indexOf(a) >= 0; }); });

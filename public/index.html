@@ -293,6 +293,7 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 <script src="js/redesign.js" defer></script>
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/glass.css">
+<script src="js/overdose.js"></script>
 </head>
 <body class="ux-redesign">
 <script src="js/sidebar.js"></script>
@@ -647,6 +648,7 @@ function medicine(n){
   cautionBanner(cautionCat)+
   '<p>'+favBtn("m",n)+PB+'<a class="btn fav" href="#compare/'+enc(n)+'">Compare</a><a class="btn" href="checker.html?medicine='+enc(n)+'">Check this medicine</a></p>'+
   shareSheet('m',n)+
+  (window.overdoseCard?overdoseCard(n,m):'')+
   '<div class="box"><h3>Purpose</h3><p>'+esc(m.purpose)+'</p></div>'+(typeof ingBox==="function"?ingBox(m):'')+
   '<div class="facts">'+F.filter(([t,k])=>m[k]).map(([t,k])=>'<div class="box"><h3>'+t+'</h3><p>'+esc(m[k])+'</p></div>').join("")+'</div>'+
   (m.warning?'<div class="box warn"><h3>Warning</h3><p>'+esc(m.warning)+'</p></div>':'')+
@@ -887,6 +889,7 @@ function about(){
 function changelog(){
   bar("home");
   app.innerHTML='<a class="back" href="#home">Back</a><h2>What\'s new</h2><div class="about-box changelog"><ul>'+
+  '<li><b>Dec 2026 — Safety warnings:</b> Every medicine page now has a red card about taking too much, and the interaction check now covers anti-inflammatory painkiller pairs such as aspirin with ibuprofen.</li>'+
   '<li><b>Dec 2026 — Smoother and calmer:</b> Pages scroll and animate more smoothly, with a soft, still background.</li>'+
   '<li><b>Dec 2026 — Liquid glass look:</b> A new deep teal background with glass panels, sidebar and buttons, a new opening animation with a heartbeat line, and a tidier Voice search button. The glass look is the dark theme; you can still switch to light.</li>'+
   '<li><b>Dec 2026 — My records:</b> Backup and restore, refill alerts, a 7-day dose report, visit reminders, a printable medicine list and a button to report mistakes.</li>'+
