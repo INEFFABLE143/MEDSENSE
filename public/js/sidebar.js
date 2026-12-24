@@ -13,6 +13,7 @@
 
   /* Ordered for real-life use: find → check safety → daily use → learn → about */
   var BROWSE = [
+    { key: "howto", href: "how-to.html", ico: "▶️", label: "How to use (video)" },
     { key: "home", href: "index.html#home", ico: "🩺", label: "Diseases & search" },
     { key: "search", href: "search.html", ico: "🔎", label: "Search all medicines" },
     { key: "medicines", href: "index.html#medicines", ico: "💊", label: "Medicines list" },
@@ -77,6 +78,7 @@
     if (page === "scan-photo.html") return "scanphoto";
     if (page === "medicine-scan.html") return "medscan";
     if (page === "checker.html") return "checker";
+    if (page === "how-to.html") return "howto";
     if (page === "search.html") return "search";
     if (page === "medicine-library.html") return "library";
     if (page === "drug-directory.html") return "directory";

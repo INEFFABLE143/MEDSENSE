@@ -28,6 +28,7 @@
     if (!search || app.querySelector(".ux-home")) return;
     var home = document.createElement("div"); home.className = "ux-home";
     home.innerHTML = '<nav class="ux-actions" aria-label="Main actions">' + link("checker.html", "check", "Check a medicine") + link("medicine-scan.html", "scan", "Scan a pack") + link("tools.html#rem", "bell", "Set a reminder") + link("emergency.html", "cross", "Emergency card") + "</nav>" +
+      '<a class="ux-today" href="how-to.html"><b>▶ New here? Watch how to use Med Sense</b><span>A 2-minute video tour of every feature.</span></a>' +
       '<details class="ux-more"><summary>More tools</summary><div>' + [["tools.html#cab", "Cabinet"], ["tools.html#log", "Dose log"], ["tools.html#ix", "Interactions"], ["tools.html#sym", "Symptoms"], ["tools.html#alt", "Generics"], ["tools.html#share", "Share card"], ["tools.html#notify", "Alerts"], ["medicine-library.html#study", "Quiz"], ["records.html", "My records & backup"]].map(function (t) { return '<a href="' + t[0] + '">' + t[1] + "</a>"; }).join("") + "</div></details>";
     home.appendChild(today());
     var bell = document.createElement("a"); bell.className = "ux-notify"; bell.href = "tools.html#notify"; bell.hidden = true;

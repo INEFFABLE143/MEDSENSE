@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v34";
+const CACHE = "medsense-v35";
 const ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,8 @@ const ASSETS = [
   "./css/motion.css",
   "./css/glass.css",
   "./css/fixes.css",
+  "./how-to.html",
+  "./video/poster.jpg",
   "./js/overdose.js",
   "./js/motion.js",
   "./js/ux.js",
@@ -81,6 +83,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
   // API calls are never cached
   if (url.pathname.startsWith("/api/")) return;
+  // Videos stream straight from the server (seeking needs partial requests)
+  if (url.pathname.endsWith(".mp4")) return;
   // Network first: visitors always get the latest pages/CSS/JS after a deploy.
   // The cache is only a fallback when offline.
   event.respondWith(
