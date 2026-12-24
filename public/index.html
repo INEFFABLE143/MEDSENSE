@@ -500,10 +500,14 @@ function home(){
     const draw=()=>{
     document.getElementById("chips").innerHTML=cats.map(c=>'<button class="chip '+(c===cat?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join("");
     const toks=typeof expandQuery==="function"?expandQuery(q):q.toLowerCase().split(/[\s,;]+/).filter(t=>t.length>1);
-    const list=Object.entries(D).filter(([n,d])=>cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
+    const list=Object.entries(D).filter(([n,d])=>toks.length||cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
     const examples=["fever","high bp","morning sickness","itchy dog","ear ache","constipation"];
     document.getElementById("g").innerHTML=list.length?list.map(([n,d,c])=>card(n,d.category+(toks.length>1?" · "+c+"/"+toks.length+" match":""),d.symptoms.slice(0,80)+(d.symptoms.length>80?"...":""),"d")).join(""):
       '<div class="empty-state"><p><b>No match.</b> Try a symptom, condition or medicine name.</p><p>Examples:</p>'+examples.map(e=>'<button type="button" class="chip" data-ex="'+esc(e)+'">'+esc(e)+'</button>').join("")+'</div>';
+    /* while searching, results sit right under the search bar */
+    const g=document.getElementById("g"),top=document.getElementById("q").parentNode,chips=document.getElementById("chips");
+    if(q){if(top.nextElementSibling!==g)top.after(g);g.style.margin="14px 0"}
+    else{if(chips.nextElementSibling!==g)chips.after(g);g.style.margin=""}
   };
   draw();
   var vb=document.getElementById("voiceBtn");
