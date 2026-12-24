@@ -1,7 +1,6 @@
 /* Red "too much" card for medicine pages. No dose numbers on purpose: the safe amount
    depends on the product, age, weight and health. Have a pharmacist review this wording. */
 (function () {
-  var WATER_SOLUBLE_VIT = /vitamin\s*b12|cyanocobalamin|methylcobalamin|folic acid|vitamin\s*b6|thiamine|riboflavin|biotin/;
   var RULES = [
     [/paracetamol|acetaminophen|dolo\b/, "Too much paracetamol can seriously damage the liver, often with no symptoms at first. Many cold and flu medicines also contain it, so never take two together."],
     [/ibuprofen|aspirin|acetylsalicylic|naproxen|diclofenac|mefenamic|nimesulide|nsaid|bismuth subsalicylate/, "Too much can cause stomach bleeding and kidney damage. Do not take two anti-inflammatory painkillers together unless a doctor tells you to."],
@@ -20,22 +19,12 @@
   window.overdoseCard = function (name, m) {
     var key = (name + " " + (m.ingredient || "") + " " + (m.actives || []).join(" ") + " " + (m.purpose || "")).toLowerCase();
     var vet = /\(vet\)|veterinar|\bpets?\b|\bdogs?\b|\bcats?\b/.test(key);
-    var isWaterSolubleVit = WATER_SOLUBLE_VIT.test(key) && !/iron|ferrous|vitamin\s*[adek]\b/.test(key);
-    var msgs;
-    if (TOPICAL.test(name)) {
-      msgs = ["Use only as directed and only where the label says. Do not swallow it, and avoid using more or over larger areas than advised."];
-    } else if (isWaterSolubleVit) {
-      msgs = ["This is a water-soluble vitamin and serious toxicity is rare, as excess is usually passed in urine. Still, do not exceed the label dose without medical advice."];
-    } else {
-      msgs = RULES.filter(function (r) { return r[0].test(key); }).map(function (r) { return r[1]; });
-    }
+    var msgs = TOPICAL.test(name) ? ["Use only as directed and only where the label says. Do not swallow it, and avoid using more or over larger areas than advised."]
+      : RULES.filter(function (r) { return r[0].test(key); }).map(function (r) { return r[1]; });
     if (!msgs.length) msgs = ["Do not take more, or more often, than the label or your prescriber says."];
-    var help = vet
-      ? "If an animal had too much, call a vet straight away. Never give pets human medicines without veterinary advice."
-      : isWaterSolubleVit
-        ? "If you took much more than directed or feel unwell, speak with a doctor or pharmacist."
-        : "If someone may have had too much, get medical help or call emergency services (112 in India) straight away, even if they feel fine.";
-    return '<div class="box redflag od-card" role="note"><h3>⚠️ ' + (isWaterSolubleVit ? "Stick to the recommended dose" : "Too much can be harmful") + "</h3>" +
+    var help = vet ? "If an animal had too much, call a vet straight away. Never give pets human medicines without veterinary advice."
+      : "If someone may have had too much, get medical help or call emergency services (112 in India) straight away, even if they feel fine.";
+    return '<div class="box redflag od-card" role="note"><h3>⚠️ Too much can be harmful</h3>' +
       msgs.map(function (t) { return "<p>" + t + "</p>"; }).join("") + "<p><b>" + help + "</b></p></div>";
   };
 })();

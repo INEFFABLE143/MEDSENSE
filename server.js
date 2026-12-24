@@ -1,7 +1,5 @@
 const express = require("express");
 const path = require("path");
-const fs = require("fs");
-const zlib = require("zlib");
 const cors = require("cors");
 
 const diseases = require("./public/data/diseases.json");
@@ -10,23 +8,24 @@ const ingredients = require("./public/data/ingredients.json");
 const external = require("./external");
 const DISB = require("./disb"); // India's Drug Information Service Bundle (C-DAC): brands, generics, substances
 
-// Optional PMBJP (Jan Aushadhi) generic list built via scripts/build-pmbjp-data.mjs
-let PMBJP = [];
-try {
-  const pmbjpFile = path.join(__dirname, "public", "data", "pmbjp.json.gz");
-  if (fs.existsSync(pmbjpFile)) {
-    PMBJP = JSON.parse(zlib.gunzipSync(fs.readFileSync(pmbjpFile)));
-    console.log(`PMBJP generics loaded: ${PMBJP.length}`);
-  }
-} catch (e) {
-  console.warn("PMBJP data not loaded:", e.message);
-}
-
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
-app.use(express.json({ limit: "8mb" }));
+// Render (and most hosts) put a proxy in front of the app. Without this, req.ip is always the
+// proxy's own address, so every visitor shares one IP for rate limiting below — a single bad
+// actor could lock out everyone else. Trusting the first hop restores real per-visitor IPs.
+app.set("trust proxy", 1);
+
+// Lock CORS to your own site once you set SITE_ORIGIN (comma-separated) in Render's environment,
+// e.g. https://medsense-3nku.onrender.com . Until then it keeps the old wide-open behaviour so
+// nothing breaks on deploy.
+const ALLOWED_ORIGINS = (process.env.SITE_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+app.use(cors(ALLOWED_ORIGINS.length ? { origin: ALLOWED_ORIGINS } : undefined));
+
+// Small JSON bodies everywhere except /api/scan, which needs room for a base64 photo.
+const smallJson = express.json({ limit: "120kb" });
+const scanJson = express.json({ limit: "8mb" });
+app.use((req, res, next) => (req.path === "/api/scan" ? scanJson(req, res, next) : smallJson(req, res, next)));
 app.use(express.static(path.join(__dirname, "public")));
 
 /* ============================================================
@@ -35,13 +34,6 @@ app.use(express.static(path.join(__dirname, "public")));
 
 function normalize(text) {
   return String(text).toLowerCase().trim();
-}
-
-function searchPmbjp(q, limit = 8) {
-  const s = normalize(q);
-  if (!PMBJP.length || s.length < 2) return [];
-  const words = s.split(" ").filter(Boolean);
-  return PMBJP.filter((r) => words.every((w) => normalize(r.generic_name).includes(w))).slice(0, limit);
 }
 
 const MEDICINE_ALIASES = {
@@ -225,24 +217,14 @@ app.get("/api/medicines-all", (req, res) => {
 });
 app.get("/api/ingredients-all", (req, res) => res.json(ingredients));
 
-// One search that covers EVERYTHING: local database, DISB Indian Drug Directory,
-// PMBJP generics, and live openFDA / DailyMed / MedlinePlus / PubChem lookups.
+// One search that covers EVERYTHING: your database first, then the live
+// U.S. FDA drug-label database for any medicine you do not have locally.
 app.get("/api/lookup", async (req, res) => {
   const q = String(req.query.q || "").trim();
   if (q.length < 2) return res.status(400).json({ error: "Type at least 2 characters." });
   const key = findMedicineKey(q);
   const local = key ? { name: key, ...medicines[key] } : null;
-  const disb = DISB.lookup(q);
-
-  const extra = [];
-  if (local && local.actives && local.actives[0]) extra.push(local.actives[0]);
-  if (disb && disb.brands && disb.brands.items && disb.brands.items[0] && disb.brands.items[0].generic) {
-    extra.push(disb.brands.items[0].generic.split(/\d/)[0].trim());
-  }
-  if (disb && disb.substances && disb.substances.items && disb.substances.items[0]) {
-    extra.push(disb.substances.items[0].name);
-  }
-
+  const extra = local ? [local.actives && local.actives[0]].filter(Boolean) : [];
   const ext = await external.lookup(q, extra);
   res.json({
     query: q,
@@ -250,15 +232,8 @@ app.get("/api/lookup", async (req, res) => {
     library: key ? LIBRARY.byKey[key] || null : null,
     localDidYouMean: local ? [] : closestMedicineNames(q),
     external: ext,
-    disb,
-    pmbjp: searchPmbjp(q, 6),
+    disb: DISB.lookup(q),
   });
-});
-
-app.get("/api/pmbjp/search", (req, res) => {
-  const q = String(req.query.q || "").trim();
-  if (q.length < 2) return res.status(400).json({ error: "Type at least 2 characters." });
-  res.json({ query: q, total: PMBJP.length, matches: searchPmbjp(q, PMBJP.length).length, items: searchPmbjp(q, Math.min(Number(req.query.limit) || 20, 50)) });
 });
 
 app.get("/api/external/medicines/:name", async (req, res) => {
@@ -295,6 +270,12 @@ app.get("/api/medicines/:name", (req, res) => {
 /**
  * POST /api/check
  * body: { disease, medicine, symptoms, age }
+ * Mirrors the original front-end logic, but run server-side so the
+ * database and matching rules aren't exposed/editable in client JS.
+ *
+ * Not-found responses (404) now carry suggestions:
+ *  - field "medicine": { disease, didYouMean, suggestedMedicines }
+ *  - field "disease":  { suggestedDiseases, medicineName, medicineUsedFor }
  */
 app.post("/api/check", async (req, res) => {
   const { disease, medicine, symptoms = "", age } = req.body || {};
@@ -310,6 +291,8 @@ app.post("/api/check", async (req, res) => {
 
   const diseaseKey = findDiseaseKey(disease);
   if (!diseaseKey) {
+    // Disease unknown: offer similar diseases, and if the medicine IS
+    // known, tell the user which diseases it is listed for.
     const knownMedicineKey = findMedicineKey(medicine);
     return res.status(404).json({
       error: `"${disease}" is not currently in the database.`,
@@ -322,6 +305,8 @@ app.post("/api/check", async (req, res) => {
 
   const medicineKey = findMedicineKey(medicine);
   if (!medicineKey) {
+    // Medicine unknown: suggest the medicines in the database that are
+    // listed for this disease (plus close spellings of what was typed).
     const dd = diseases[diseaseKey];
     return res.status(404).json({
       error: `"${medicine}" is not currently in the medicine database.`,
@@ -369,7 +354,12 @@ app.post("/api/check", async (req, res) => {
 });
 
 /* ============================================================
-   PRESCRIPTION & PACK SCANNER
+   PRESCRIPTION SCANNER (typed text and PDF only)
+   The browser reads the PDF / text file / pasted text and sends the
+   text lines here. We keep only the lines that look like medicines,
+   match them against YOUR medicines.json and list alternatives that
+   have the SAME active ingredient. No photos, no handwriting, no
+   API key, nothing is stored.
 ============================================================ */
 
 const activeKey = (m) => (m.actives || []).map(normalize).sort().join("|");
@@ -392,7 +382,7 @@ function alternativesFor(medicineKey) {
 function cleanName(text) {
   return normalize(text)
     .replace(/^\W*rx\b[\s.:]*/, " ")
-    .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|susp|suspension|inj|injection|cream|gel|oint|ointment|drops|inhaler|sachet|spray|aerosol|balm|lotion|liniment|rub)\b\.?/g, " ")
+    .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|susp|suspension|inj|injection|cream|gel|oint|ointment|drops|inhaler|sachet)\b\.?/g, " ")
     .replace(/\b\d+(\.\d+)?\s*(mg|mcg|µg|g|ml|iu|%)\b/g, " ")
     .replace(/[^a-z0-9 \-()]/g, " ")
     .replace(/\s+/g, " ")
@@ -424,26 +414,13 @@ function matchMedicine(written, genericGuess) {
       )
       .sort((a, b) => b.length - a.length)[0];
     if (inside) return { status: "matched", via: t.via, key: inside };
-
-    // active-ingredient match (word-boundary only, prevents false matches like Volini -> B12)
-    if (cleaned.length >= 5) {
-      const re = new RegExp(`(^|[^a-z0-9])${cleaned.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`);
+    // active-ingredient match (e.g. "acetaminophen" -> Paracetamol)
+    if (cleaned.length >= 4) {
       const byIngredient = Object.keys(medicines).find((k) => {
         const hay = normalize(`${medicines[k].ingredient || ""} ${(medicines[k].actives || []).join(" ")}`);
-        return re.test(hay);
+        return hay.includes(cleaned);
       });
       if (byIngredient) return { status: "matched", via: "ingredient", key: byIngredient };
-    }
-
-    // Fallback to India's DISB directory (93,905 Indian brands like Volini Spray)
-    if (DISB.isReady() && cleaned.length >= 4) {
-      // Exact brand name only: a close name can be a different medicine.
-      const d = DISB.search(cleaned, { type: "brand", limit: 50 });
-      const form = (String(written).toLowerCase().match(/\b(spray|gel|cream|ointment|syrup|drops|injection|inhaler|tablet|capsule)\b/) || [])[1];
-      const hit = ((d && d.brands && d.brands.items) || []).find(
-        (x) => normalize(x.brand) === cleaned && (!form || String(x.medicine).toLowerCase().includes(form))
-      );
-      if (hit) return { status: "disb_matched", via: "disb", disbBrand: hit };
     }
   }
   // Not certain: only offer "did you mean", never auto-accept a fuzzy match
@@ -454,15 +431,6 @@ function matchMedicine(written, genericGuess) {
 }
 
 function describeMatch(m) {
-  if (m.status === "disb_matched" && m.disbBrand) {
-    const b = m.disbBrand;
-    return {
-      status: "disb_matched",
-      matchedVia: "disb",
-      disbBrand: b,
-      alternatives: [],
-    };
-  }
   if (!m.key) return { status: m.status, suggestions: m.suggestions || [] };
   const rec = medicines[m.key];
   return {
@@ -494,7 +462,7 @@ function extractDosage(line) {
 }
 
 const MED_LINE_START =
-  /^\W*(?:rx\b\W*)?(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops|sachet|inhaler|spray)\b/i;
+  /^\W*(?:rx\b\W*)?(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops|sachet|inhaler)\b/i;
 
 function matchPrescriptionLines(lines) {
   const results = [];
@@ -508,7 +476,7 @@ function matchPrescriptionLines(lines) {
     if (line.length < 3) continue;
 
     let m = matchMedicine(line, "");
-    if (m.status !== "matched" && m.status !== "disb_matched") {
+    if (m.status !== "matched") {
       m = null;
       const tokens = normalize(line).split(/[^a-z]+/).filter((t) => t.length >= 5);
       for (const t of tokens) {
@@ -522,7 +490,7 @@ function matchPrescriptionLines(lines) {
     if (!m && !MED_LINE_START.test(line)) continue; // ignore doctor name, address, dates ...
     if (!m) m = { status: "not_found", via: null };
 
-    const id = m.key || (m.disbBrand && m.disbBrand.id) || (m.suggestions && m.suggestions[0]) || normalize(line);
+    const id = m.key || (m.suggestions && m.suggestions[0]) || normalize(line);
     if (seen.has(id)) continue;
     seen.add(id);
     results.push({
@@ -530,7 +498,7 @@ function matchPrescriptionLines(lines) {
       genericName: "",
       strength: (line.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i) || [""])[0],
       dosage: extractDosage(line),
-      confidence: m.status === "matched" ? (m.via === "name" ? "high" : "medium") : m.status === "disb_matched" ? "medium" : "low",
+      confidence: m.status === "matched" ? (m.via === "name" ? "high" : "medium") : "low",
       ...describeMatch(m),
     });
   }
@@ -559,6 +527,8 @@ app.get("/api/alternatives/:name", (req, res) => {
 
 /* ============================================================
    INDIAN DRUG DIRECTORY (DISB by C-DAC / NRCeS)
+   Substances, generics and branded medicines from the Common Drug
+   Codes for India. Read-only; every value comes from the DISB data.
 ============================================================ */
 
 const disbOff = (req, res, next) =>
@@ -595,18 +565,21 @@ app.get("/api/disb/substance/:id", disbOff, (req, res) => {
   r ? res.json(r) : res.status(404).json({ error: "Substance not found" });
 });
 
+
 /* ============================================================
    PHOTO SCAN (optional AI mode, needs ANTHROPIC_API_KEY)
 ============================================================ */
 const SCAN_MODEL = process.env.SCAN_MODEL || "claude-sonnet-5-5";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
+// Tiny in-memory rate limit so nobody can drain your API credits
 const scanHits = new Map();
 function scanLimited(ip) {
   const now = Date.now();
   const recent = (scanHits.get(ip) || []).filter((t) => now - t < 60_000);
   recent.push(now);
   scanHits.set(ip, recent);
+  if (scanHits.size > 5000) scanHits.clear(); // safety valve against unbounded growth
   return recent.length > 6;
 }
 
@@ -663,6 +636,7 @@ async function readPrescription(mediaType, base64) {
   return JSON.parse(json);
 }
 
+// POST /api/scan   body: { image: "<base64 or data URL>", mediaType: "image/jpeg" }
 app.post("/api/scan", async (req, res) => {
   if (!process.env.ANTHROPIC_API_KEY) {
     return res.status(503).json({ error: "Scanning is not set up yet: the server has no ANTHROPIC_API_KEY." });
@@ -702,14 +676,24 @@ app.post("/api/scan", async (req, res) => {
   }
 });
 
+// GET /api/scan-config  (tells the page whether the paid AI mode is available)
 app.get("/api/scan-config", (req, res) => res.json({ ai: !!process.env.ANTHROPIC_API_KEY }));
+
 
 /* ============================================================
    MEDICINE BARCODE LOOKUP
+   Maps known barcodes (GTIN / EAN / UPC) to medicines in your DB.
+   Add real barcodes for products you want to support. Unknown
+   codes return a helpful response so the client can fall back
+   to OCR or manual name search.
 ============================================================ */
+// Barcodes live in public/data/barcodes.json (see README, "Adding barcodes").
+// Format: { "barcodes": { "<GTIN digits>": { "medicine": "Dolo 650", "note": "optional" } } }
+// A medicine in medicines.json may also carry "barcode" / "barcodes" fields.
 const BARCODE_FILE = path.join(__dirname, "public", "data", "barcodes.json");
-const BARCODE_LENGTHS = [8, 12, 13, 14];
+const BARCODE_LENGTHS = [8, 12, 13, 14]; // GTIN-8, UPC-A, EAN-13, GTIN-14
 
+// GS1 check digit: catches camera misreads before we look anything up.
 function gtinValid(code) {
   if (!BARCODE_LENGTHS.includes(code.length)) return false;
   const d = code.split("").map(Number);
@@ -718,13 +702,14 @@ function gtinValid(code) {
   return (10 - (sum % 10)) % 10 === check;
 }
 
+// UPC-A, EAN-13 and GTIN-14 versions of one product differ only by leading zeros.
 const barcodeKey = (code) => String(code).replace(/\D/g, "").replace(/^0+/, "");
 
-const BARCODES = new Map();
+const BARCODES = new Map(); // canonical key -> { medicine, note }
 (function loadBarcodes() {
   let file = {};
   try {
-    file = JSON.parse(fs.readFileSync(BARCODE_FILE, "utf8")).barcodes || {};
+    file = JSON.parse(require("fs").readFileSync(BARCODE_FILE, "utf8")).barcodes || {};
   } catch (e) {
     console.warn("barcodes.json not loaded:", e.message);
   }
@@ -758,6 +743,7 @@ app.get("/api/barcode/:code", (req, res) => {
     return res.json({ barcode: code, barcodeNote: hit.note, ...describeMatch(matchMedicine(hit.medicine, "")) });
   }
 
+  // Not linked. If the check digit is wrong it was almost certainly misread.
   if (BARCODE_LENGTHS.includes(code.length) && !gtinValid(code)) {
     return res.json({
       barcode: code,
@@ -773,6 +759,7 @@ app.get("/api/barcode/:code", (req, res) => {
   });
 });
 
+// Fallback to the SPA for any non-API route
 // Shareable pages with link previews
 app.get("/share/:kind/:name", (req, res, next) => {
   const set = req.params.kind === "d" ? diseases : req.params.kind === "m" ? medicines : null;

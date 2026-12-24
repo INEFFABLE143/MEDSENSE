@@ -296,7 +296,6 @@ table.cmp{width:100%;min-width:640px;border-collapse:collapse}
 <script src="js/overdose.js"></script>
 <link rel="stylesheet" href="css/fixes.css">
 <script src="js/invite.js"></script>
-<script src="/js/janaushadhi.js"></script>
 </head>
 <body class="ux-redesign">
 <script src="js/sidebar.js"></script>
@@ -465,7 +464,7 @@ function home(){
   const ingCount=(IG&&typeof IG==="object")?Object.keys(IG).length:0;
   const COVERAGE='<div class="box coverage-box" id="coverage-panel" style="margin:0 0 18px;padding:16px 18px">'+
     '<h3 style="margin:0 0 8px">🇮🇳 What Med Sense covers</h3>'+
-    '<p class="lead" style="margin:0 0 12px">Study notes on this site, plus live lookup of India\'s official Common Drug Codes (C-DAC DISB) and U.S. references: openFDA and DailyMed labels, MedlinePlus patient guides and PubChem names.</p>'+
+    '<p class="lead" style="margin:0 0 12px">Study notes on this site, plus live lookup of India\'s official Common Drug Codes (C-DAC DISB) and U.S. FDA labels.</p>'+
     '<p style="margin:0 0 8px;font-weight:700;font-size:13px;color:var(--pine)">Med Sense study data</p>'+
     '<div class="stats stats-4" style="margin:0 0 14px">'+
       '<div class="stat"><b>'+Object.keys(D).length+'</b><span>Diseases</span></div>'+
@@ -480,8 +479,8 @@ function home(){
       '<div class="stat"><b>3,283</b><span>Substances</span></div>'+
       '<div class="stat"><b>8,182</b><span>Manufacturers</span></div>'+
     '</div>'+
-    '<p style="margin:0;font-size:13px;line-height:1.55"><b>Sources:</b> Med Sense educational summaries · Medicine Study Library (NLEM 2022 study notes) · <a href="drug-directory.html">Indian Drug Directory</a> from C-DAC DISB v1.25 (NRCeS, CC BY 4.0) · live lookups from openFDA, DailyMed, MedlinePlus and PubChem. '+
-    '<br><b>Jan Aushadhi (PMBJP):</b> 2,453 listed items with MRP where available, from PMBI (24 Dec 2026). <a href="#medicines">Search them</a> · <a href="#report">Print a report for your doctor →</a></p></div>';
+    '<p style="margin:0;font-size:13px;line-height:1.55"><b>Sources:</b> Med Sense educational summaries · Medicine Study Library (NLEM 2022 study notes) · <a href="drug-directory.html">Indian Drug Directory</a> from C-DAC DISB v1.25 (NRCeS, CC BY 4.0) · live U.S. FDA labels via openFDA. '+
+    '<a href="#report">Print a report for your doctor →</a></p></div>';
   const HOWTO='<div class="howto" aria-label="How to use this site"><div><b>1. Search</b>Type a symptom, disease or medicine name</div><div><b>2. Open a topic</b>Read common symptoms and listed medicines</div><div><b>3. Check a medicine</b>See uses, precautions and when to seek care</div></div>';
   // Human-first order: sticky safety note → search → help instructions → results → deeper browse
   // Feature access lives in the sidebar; help steps sit directly under the search bar.
@@ -500,14 +499,10 @@ function home(){
     const draw=()=>{
     document.getElementById("chips").innerHTML=cats.map(c=>'<button class="chip '+(c===cat?"on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>').join("");
     const toks=typeof expandQuery==="function"?expandQuery(q):q.toLowerCase().split(/[\s,;]+/).filter(t=>t.length>1);
-    const list=Object.entries(D).filter(([n,d])=>toks.length||cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
+    const list=Object.entries(D).filter(([n,d])=>cat==="All"||d.category===cat).map(([n,d])=>{const h=(n+" "+d.symptoms+" "+d.medicines.join(" ")).toLowerCase();return [n,d,toks.filter(t=>h.includes(t)).length]}).filter(x=>!toks.length||x[2]>0).sort((a,b)=>b[2]-a[2]);
     const examples=["fever","high bp","morning sickness","itchy dog","ear ache","constipation"];
     document.getElementById("g").innerHTML=list.length?list.map(([n,d,c])=>card(n,d.category+(toks.length>1?" · "+c+"/"+toks.length+" match":""),d.symptoms.slice(0,80)+(d.symptoms.length>80?"...":""),"d")).join(""):
       '<div class="empty-state"><p><b>No match.</b> Try a symptom, condition or medicine name.</p><p>Examples:</p>'+examples.map(e=>'<button type="button" class="chip" data-ex="'+esc(e)+'">'+esc(e)+'</button>').join("")+'</div>';
-    /* while searching, results sit right under the search bar */
-    const g=document.getElementById("g"),top=document.getElementById("q").parentNode,chips=document.getElementById("chips");
-    if(q){if(top.nextElementSibling!==g)top.after(g);g.style.margin="14px 0"}
-    else{if(chips.nextElementSibling!==g)chips.after(g);g.style.margin=""}
   };
   draw();
   var vb=document.getElementById("voiceBtn");
@@ -573,11 +568,9 @@ function meds(){
   app.innerHTML='<h2>All medicines</h2><p class="lead">Med Sense study medicines (grouped by form) plus live search across India\'s Common Drug Codes (C-DAC DISB: 93,905 brands, 10,303 generics, 3,283 substances). DISB results always credit C-DAC as the source.</p>'+
   '<div class="search-top"><input id="mq" type="search" placeholder="Search Med Sense or Indian Drug Directory (e.g. paracetamol, dolo, amlodipine)" aria-label="Search medicines"></div>'+
   '<div id="form-jump" class="form-filters" style="margin-bottom:8px"></div>'+
-  '<div id="ja-meds"></div>'+
   '<div id="disb-meds" style="display:none;margin:0 0 18px;padding:14px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card,#fff)"></div>'+
   '<div id="g"></div>'+NOTE;
   let disbTimer=null;
-  if(window.JanAushadhi)window.JanAushadhi.mount(document.getElementById("ja-meds"));
   function renderDisb(d,term){
     const box=document.getElementById("disb-meds");
     if(!box)return;
@@ -859,7 +852,7 @@ function doctorReport(){
     h+='<div class="box" style="margin-top:14px;font-size:13px">'+
       '<p><b>Coverage of Med Sense (for reference)</b></p>'+
       '<p>'+Object.keys(D).length+' diseases · '+Object.keys(M).length+' Med Sense medicines · '+Object.keys(IG).length+' ingredients · '+
-      'Indian Drug Directory (C-DAC DISB): 93,905 brands, 10,303 generics, 3,283 substances, 8,182 manufacturers · Jan Aushadhi (PMBJP): 2,453 listed items · live lookups from openFDA, DailyMed, MedlinePlus and PubChem.</p>'+
+      'Indian Drug Directory (C-DAC DISB): 93,905 brands, 10,303 generics, 3,283 substances, 8,182 manufacturers · live U.S. FDA labels via openFDA.</p>'+
       '<p style="margin-top:8px">Educational information only. Always confirm with the product label and a qualified professional. Data from C-DAC DISB is CC BY 4.0 (NRCeS, C-DAC Pune).</p>'+
       '</div>';
 
@@ -885,8 +878,7 @@ function about(){
   '<li>Core disease and medicine notes curated for learning and everyday reference</li>'+
   '<li>Medicine Study Library aligned with themes from India\'s NLEM 2022 (study material; verify against official sources)</li>'+
   '<li><a href="drug-directory.html">Indian Drug Directory</a>: 93,905 brands, 10,303 generic medicines and 3,283 active substances from the Drug Information Service Bundle (DISB v1.25, Common Drug Codes for India) by NRCeS, C-DAC Pune. Content is CC BY 4.0; contains SNOMED CT terms used under the SNOMED CT Affiliate License for India. Brand names belong to their owners.</li>'+
-  '<li>Jan Aushadhi (PMBJP) product list from PMBI, janaushadhi.gov.in (downloaded 24 Dec 2026): 2,453 items with pack size, MRP where listed and category</li>'+
-  '<li>Live U.S. lookups (openFDA, DailyMed, MedlinePlus, PubChem) when you search for more than our own data holds</li>'+
+  '<li>Live U.S. openFDA drug-label lookup when a name is not in our own data</li>'+
   '</ul>'+
   '<h3>Who it is for</h3><p>Students, carers, and anyone who wants clearer plain-language context before speaking to a professional. Sections exist for child care, older adults, pregnancy support and veterinary topics — always with extra caution banners.</p>'+
   '<h3>Doctor visit report</h3><p>Build a printable handout from your saved topics and notes: <a href="#report">Report for my doctor</a>.</p>'+
@@ -899,8 +891,6 @@ function about(){
 function changelog(){
   bar("home");
   app.innerHTML='<a class="back" href="#home">Back</a><h2>What\'s new</h2><div class="about-box changelog"><ul>'+
-  '<li><b>Dec 2026 — Jan Aushadhi list:</b> Search 2,453 PMBJP items with pack size and MRP where listed, in Medicines, the Indian Drug Directory, Study Library, search and checker.</li>'+
-  '<li><b>Dec 2026 — New medicine sources:</b> Online lookups now draw on <b>DailyMed</b> labels, <b>MedlinePlus</b> patient guides and <b>PubChem</b> salt names, alongside openFDA. The scanners can also find exact brand names in the Indian Drug Directory.</li>'+
   '<li><b>Dec 2026 — Safety warnings:</b> Every medicine page now has a red card about taking too much, and the interaction check now covers anti-inflammatory painkiller pairs such as aspirin with ibuprofen.</li>'+
   '<li><b>Dec 2026 — Smoother and calmer:</b> Pages scroll and animate more smoothly, with a soft, still background.</li>'+
   '<li><b>Dec 2026 — Liquid glass look:</b> A new deep teal background with glass panels, sidebar and buttons, a new opening animation with a heartbeat line, and a tidier Voice search button. The glass look is the dark theme; you can still switch to light.</li>'+

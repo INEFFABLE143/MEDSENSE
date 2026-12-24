@@ -5,14 +5,14 @@ It does not diagnose disease or prescribe medication.
 
 - **Backend:** Node.js + Express (`server.js`, `external.js`, `library.js`)
 - **Frontend:** static pages in `public/`
-- **Data:** your own JSON data (`public/data/`), the **Medicine Study Library**, **plus live lookups from openFDA, DailyMed, MedlinePlus and PubChem**, so users can search medicines that are not in your own data.
+- **Data:** your own JSON data (`public/data/`), the **Medicine Study Library**, **plus a live lookup of the U.S. FDA drug-label database (openFDA)**, so users can search medicines that are not in your own data.
 
 ## Project structure
 
 ```
 med-sense/
 ├── server.js            # Express app and API routes
-├── external.js          # Live openFDA / DailyMed / MedlinePlus / PubChem / RxNorm lookup (with cache and name aliases)
+├── external.js          # Live openFDA / RxNorm lookup (with cache and name aliases)
 ├── library.js           # Merges the Medicine Study Library into the checker's medicine data
 ├── disb.js              # Indian Drug Directory: loads and searches the C-DAC DISB data (in memory)
 ├── package.json
@@ -170,10 +170,6 @@ MIT (see `LICENSE`). Data from openFDA is public domain (CC0).
 - All 384 are in `medicine-library.json` (the Study Library) and are added to the checker when the server starts, so they are searchable there.
 - The NLEM document has no mechanisms of action. Those stay blank for the new entries until they are written and checked. The 41 starter entries keep their existing notes.
 - Entries flagged `formsNeedReview` were rebuilt from table cells that the gazette splits across pages. Check them against the printed page.
-
-## Jan Aushadhi (PMBJP)
-
-2,453 items from the PMBI Product List (downloaded 24 Dec 2026). To update, save the new CSV as `data/pmbjp.csv`, run `node scripts/build-pmbjp-data.mjs`, and update the count and date in `public/js/janaushadhi.js` and `public/index.html`.
 
 ## Indian Drug Directory (DISB)
 

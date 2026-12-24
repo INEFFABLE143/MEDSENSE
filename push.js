@@ -237,6 +237,27 @@ async function send(doc, payload) {
 }
 const same = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
   crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+// Shared per-IP sliding-window limiter: stops one visitor from flooding a public write endpoint
+// with junk rows (fake subscriptions, reminders, reports), or from brute-forcing ADMIN_PASSWORD.
+const hitWindows = new Map();
+function tooMany(bucket, ip, limit, windowMs) {
+  const k = bucket + ":" + ip, now = Date.now();
+  const recent = (hitWindows.get(k) || []).filter((t) => now - t < windowMs);
+  recent.push(now);
+  hitWindows.set(k, recent);
+  if (hitWindows.size > 5000) hitWindows.clear(); // safety valve against unbounded growth
+  return recent.length > limit;
+}
+// Extra-slow lockout just for wrong-password tries, kept separate from normal traffic so a few
+// mistyped passwords don't lock you out, but a password-guessing script quickly does. peek()
+// only looks (a correct password must not count against the limit); recordWrong() counts a miss.
+const BADPW_LIMIT = 8, BADPW_WINDOW = 10 * 60_000;
+function peekTooManyWrongPasswords(ip) {
+  const k = "badpw:" + ip, now = Date.now();
+  return ((hitWindows.get(k) || []).filter((t) => now - t < BADPW_WINDOW)).length > BADPW_LIMIT;
+}
+function recordWrongPassword(ip) { tooMany("badpw", ip, BADPW_LIMIT, BADPW_WINDOW); }
 // Accept http:// for local dev endpoints; production push services always use https
 const b64len = (s) => { try { return Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64").length; } catch (e) { return 0; } };
 const validSub = (s) => s && typeof s.endpoint === "string" && /^https?:\/\//.test(s.endpoint) && s.keys &&
@@ -295,6 +316,7 @@ module.exports = function (app) {
   }));
 
   app.post("/api/push/subscribe", async (req, res) => {
+    if (tooMany("subscribe", req.ip, 20, 60_000)) return res.status(429).json({ error: "Too many requests, please slow down" });
     const s = req.body && req.body.sub;
     if (!enabled) return res.status(503).json({ error: disableReason || "Push is not configured on the server" });
     if (!validSub(s)) return res.status(400).json({ error: "Invalid subscription" });
@@ -309,6 +331,7 @@ module.exports = function (app) {
     }
   });
   app.post("/api/push/unsubscribe", async (req, res) => {
+    if (tooMany("unsubscribe", req.ip, 20, 60_000)) return res.status(429).json({ error: "Too many requests, please slow down" });
     try {
       const ep = String((req.body || {}).endpoint || "");
       await remove(ep); logEvent("removed", ep, "user tapped Turn off");
@@ -316,6 +339,7 @@ module.exports = function (app) {
     } catch (e) { res.status(500).json({ error: "Could not remove" }); }
   });
   app.post("/api/push/reminders", async (req, res) => {
+    if (tooMany("reminders", req.ip, 20, 60_000)) return res.status(429).json({ error: "Too many requests, please slow down" });
     const b = req.body || {};
     if (!enabled || !validSub(b.sub)) return res.status(400).json({ error: "Enable notifications first" });
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 30)
@@ -360,7 +384,8 @@ module.exports = function (app) {
   });
   let lastBroadcast = 0;
   let reportHour = 0, reportCount = 0;
-  app.post("/api/report", require("express").json({ limit: "4kb" }), async (req, res) => {
+  app.post("/api/report", async (req, res) => {
+    if (tooMany("report", req.ip, 10, 60_000)) return res.status(429).json({ error: "Too many reports, try later" });
     const hour = Math.floor(Date.now() / 3600e3);
     if (hour !== reportHour) { reportHour = hour; reportCount = 0; }
     if (++reportCount > 60) return res.status(429).json({ error: "Too many reports, try later" });
@@ -368,14 +393,16 @@ module.exports = function (app) {
     if (!text) return res.status(400).json({ error: "Empty report" });
     try { await addReport(page, text); res.json({ ok: true }); } catch (e) { console.warn("Report failed:", e.message); res.status(500).json({ error: "Could not save" }); }
   });
-  app.post("/api/reports", require("express").json({ limit: "1kb" }), async (req, res) => {
+  app.post("/api/reports", async (req, res) => {
     const pw = env("ADMIN_PASSWORD");
-    if (!pw || (req.body || {}).password !== pw) return res.status(401).json({ error: "Wrong password" });
+    if (peekTooManyWrongPasswords(req.ip)) return res.status(429).json({ error: "Too many wrong attempts. Try again in a few minutes." });
+    if (!pw || !same(String((req.body || {}).password || ""), pw)) { recordWrongPassword(req.ip); return res.status(401).json({ error: "Wrong password" }); }
     try { res.json({ reports: await listReports() }); } catch (e) { res.status(500).json({ error: "Could not load" }); }
   });
   app.post("/api/push/broadcast", async (req, res) => {
     const b = req.body || {};
-    if (!env("ADMIN_PASSWORD") || !same(String(b.password || ""), env("ADMIN_PASSWORD"))) return res.status(401).json({ error: "Wrong password" });
+    if (peekTooManyWrongPasswords(req.ip)) return res.status(429).json({ error: "Too many wrong attempts. Try again in a few minutes." });
+    if (!env("ADMIN_PASSWORD") || !same(String(b.password || ""), env("ADMIN_PASSWORD"))) { recordWrongPassword(req.ip); return res.status(401).json({ error: "Wrong password" }); }
     if (!enabled) return res.status(503).json({ error: disableReason || "Push is not configured" });
     if (Date.now() - lastBroadcast < 30000) return res.status(429).json({ error: "Wait 30 seconds between broadcasts" });
     const title = clean(b.title, 60), body = clean(b.body, 200);

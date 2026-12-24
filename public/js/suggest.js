@@ -35,9 +35,9 @@
     var dym = (data.didYouMean || []).concat(ext.suggestions || []).filter(function (n, i, a) { return a.indexOf(n) === i; });
     var html = "";
 
-    if (window.renderFdaCard && window.renderFdaCard(ext)) {
-      html += '<h2 class="section-title">🌐 Found in U.S. drug references</h2>' +
-        '<p class="hint" style="margin-bottom:8px">This medicine is not in the Med Sense database, so this information comes from live U.S. drug references (openFDA, DailyMed, MedlinePlus).</p>' +
+    if (ext.found && window.renderFdaCard) {
+      html += '<h2 class="section-title">🌐 Found in the U.S. FDA drug database</h2>' +
+        '<p class="hint" style="margin-bottom:8px">This medicine is not in the Med Sense database, so this information comes from the live FDA drug-label database.</p>' +
         window.renderFdaCard(ext);
     } else if (ext.unavailable) {
       html += '<div class="warning">The online drug database could not be reached right now. Please try again later.</div>';
