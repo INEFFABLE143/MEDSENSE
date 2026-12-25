@@ -25,6 +25,7 @@
     { key: "ix", href: "tools.html#ix", ico: "⚠️", label: "Interaction check" },
     { key: "sym", href: "tools.html#sym", ico: "🤒", label: "Symptom helper" },
     { key: "compare", href: "index.html#compare", ico: "⚖️", label: "Compare medicines" },
+    { key: "match", href: "match.html", ico: "🔁", label: "Match My Medicine" },
     { key: "medscan", href: "medicine-scan.html", ico: "📷", label: "Scan a medicine pack" },
     { key: "scan", href: "scan.html", ico: "📄", label: "Scan prescription text" },
     { key: "scanphoto", href: "scan-photo.html", ico: "🖼️", label: "Scan prescription photo" },
@@ -76,6 +77,7 @@
   function activeKey() {
     if (page === "scan.html") return "scan";
     if (page === "scan-photo.html") return "scanphoto";
+    if (page === "match.html") return "match";
     if (page === "medicine-scan.html") return "medscan";
     if (page === "checker.html") return "checker";
     if (page === "how-to.html") return "howto";
