@@ -59,3 +59,14 @@ html body .ms-install button{width:auto;margin:0;flex:none;white-space:nowrap}
 html body .ms-install .ms-install-go{padding:9px 14px!important;background:#7ff0d0!important;color:#062a33!important;-webkit-text-fill-color:#062a33}
 html body .ms-install .ms-install-x{padding:8px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#c9ece6!important}
 @media print{.ux-menu,.ms-install,.ms-install-fab{display:none!important}}
+
+/* Buttons that had no styling */
+#rep,#more,#clearHistory,.ms-clear,a.btn[href="medicine-library.html#study"],#file::file-selector-button{
+  display:inline-block;font:700 14px/1.2 Manrope,system-ui,sans-serif;color:#fff;background:#0a4d4e;
+  border:1px solid rgba(94,234,212,.5);border-radius:999px;padding:11px 20px;cursor:pointer;text-decoration:none}
+#rep:hover,#more:hover,#clearHistory:hover,.ms-clear:hover,a.btn[href="medicine-library.html#study"]:hover,#file::file-selector-button:hover{background:#0f6b68}
+#rep:focus-visible,#more:focus-visible,.ms-clear:focus-visible{outline:3px solid #5eead4;outline-offset:2px}
+#more[hidden]{display:none}
+#more{margin:12px auto;display:block}
+#file::file-selector-button{margin-right:12px}
+.ms-clear{padding:6px 14px;font-size:13px;margin-top:10px}

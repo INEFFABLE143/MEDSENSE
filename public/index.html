@@ -404,6 +404,12 @@ function wireShare(){
 
 
 const RECENT_KEY="ms_recent";
+document.addEventListener("click",function(e){
+  const b=e.target.closest&&e.target.closest("[data-clear-recent]");
+  if(!b)return;
+  try{localStorage.removeItem(RECENT_KEY)}catch(err){}
+  b.closest(".recent").remove();
+});
 function pushRecent(kind,name){
   try{
     let list=JSON.parse(localStorage.getItem(RECENT_KEY)||"[]");
@@ -419,7 +425,7 @@ function recentHtml(){
     if(!list.length)return"";
     return '<div class="recent"><h3>Recently viewed</h3><div class="recent-row">'+
       list.map(x=>'<a href="#'+(x.kind==="d"?"d":"m")+'/'+enc(x.name)+'">'+esc(x.name)+'</a>').join("")+
-      '</div></div>';
+      '</div><button type="button" class="ms-clear" data-clear-recent>Clear history</button></div>';
   }catch(e){return""}
 }
 function shareSheet(kind,name){

@@ -37,8 +37,14 @@
     { key: "report", href: "index.html#report", ico: "🖨️", label: "Report for my doctor" },
     { key: "about", href: "index.html#about", ico: "ℹ️", label: "About & sources" },
     { key: "records", href: "records.html", ico: "📋", label: "My records" },
+    { key: "issue", href: "mailto:computerinterface222@gmail.com?subject=Med%20Sense%20issue%20report&body=What%20went%20wrong%3A%0A%0APage%3A%0A%0ADevice%2Fbrowser%3A%0A", ico: "🐞", label: "Report issues" },
     { key: "changelog", href: "index.html#changelog", ico: "✨", label: "What's new" }
   ];
+
+  /* Stop the browser's own list of past entries on search bars (also ones added later). */
+  document.addEventListener("focusin", function (e) {
+    if (e.target.matches && e.target.matches('input[type="search"]')) e.target.setAttribute("autocomplete", "off");
+  });
 
   function link(i) {
     return '<a class="ms-link" data-k="' + i.key + '" href="' + i.href + '"><span class="ms-ico" aria-hidden="true">' + i.ico +
