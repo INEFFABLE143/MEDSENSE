@@ -1,22 +1,32 @@
 "use strict";
 /* Live medicine lookup beyond the built-in database.
    - openFDA drug labels (U.S. FDA, free): https://open.fda.gov/apis/drug/label/
+   - DailyMed v2 SPL labels (U.S. NLM, free): https://dailymed.nlm.nih.gov/
+   - MedlinePlus Connect patient guides (U.S. NLM, free): https://connect.medlineplus.gov/
+   - PubChem compound synonyms (NIH, free): https://pubchem.ncbi.nlm.nih.gov/
    - RxNorm spelling suggestions (U.S. NLM, free) for "did you mean".
    Optional: set OPENFDA_API_KEY to raise the daily limit (1,000 -> 120,000 requests/day). */
 
 const FDA = "https://api.fda.gov/drug/label.json";
 const RX = "https://rxnav.nlm.nih.gov/REST";
+const DAILYMED = "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json";
+const MEDLINEPLUS = "https://connect.medlineplus.gov/service";
+const PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name";
 const KEY = process.env.OPENFDA_API_KEY ? `api_key=${encodeURIComponent(process.env.OPENFDA_API_KEY)}&` : "";
 const TTL = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 500;
 const cache = new Map();
 
-// Indian / international names -> the names the U.S. database uses.
+// Indian / international names -> the names U.S. & global databases use.
 const ALIASES = {
   paracetamol: "acetaminophen", dolo: "acetaminophen", crocin: "acetaminophen", calpol: "acetaminophen",
   salbutamol: "albuterol", adrenaline: "epinephrine", noradrenaline: "norepinephrine",
   frusemide: "furosemide", lignocaine: "lidocaine", rifampicin: "rifampin", pethidine: "meperidine",
-  "glyceryl trinitrate": "nitroglycerin", disprin: "aspirin", pantop: "pantoprazole",
+  "glyceryl trinitrate": "nitroglycerin", disprin: "aspirin", ecosprin: "aspirin",
+  pantop: "pantoprazole", "pan d": "pantoprazole", combiflam: "ibuprofen",
+  volini: "diclofenac", moov: "diclofenac", omnigel: "diclofenac", voveran: "diclofenac",
+  allegra: "fexofenadine", avil: "pheniramine", benadryl: "diphenhydramine",
+  shelcal: "calcium carbonate", neurobion: "cyanocobalamin",
   "vitamin c": "ascorbic acid", "vitamin d": "cholecalciferol", "vitamin b12": "cyanocobalamin",
 };
 
@@ -38,6 +48,7 @@ function cleanName(input) {
   return String(input || "")
     .toLowerCase()
     .replace(/\b\d+(\.\d+)?\s*(mg|mcg|µg|g|ml|iu|%)?/g, " ") // strip strengths like "650" or "500 mg"
+    .replace(/\b(spray|gel|cream|ointment|tablet|tablets|capsule|capsules|syrup|drops)\b/g, " ")
     .replace(/[^a-z\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -83,31 +94,100 @@ async function fetchLabel(term) {
   return shape(results.find((r) => r.indications_and_usage || r.purpose) || results[0]);
 }
 
+async function fetchDailyMed(term) {
+  try {
+    const j = await getJson(`${DAILYMED}?drug_name=${encodeURIComponent(term)}&pagesize=3`);
+    const items = (j && j.data) || [];
+    return items.map((it) => ({
+      title: it.title,
+      setid: it.setid,
+      publishedDate: it.published_date || null,
+      url: `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${encodeURIComponent(it.setid)}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function fetchMedlinePlus(term) {
+  try {
+    const url =
+      `${MEDLINEPLUS}?mainSearchCriteria.v.cs=2.16.840.1.113883.6.69` +
+      `&mainSearchCriteria.v.dn=${encodeURIComponent(term)}` +
+      `&informationRecipient.languageCode.c=en&knowledgeResponseType=application/json`;
+    const j = await getJson(url);
+    const entries = (j && j.feed && j.feed.entry) || [];
+    return entries.slice(0, 3).map((e) => ({
+      title: (e.title && e.title._value) || "",
+      url: (e.link && e.link[0] && e.link[0].href) || "",
+      summary: pick((e.summary && e.summary._value) || "", 400),
+    })).filter((e) => e.title && e.url);
+  } catch {
+    return [];
+  }
+}
+
+async function fetchPubChem(term) {
+  try {
+    const j = await getJson(`${PUBCHEM}/${encodeURIComponent(term)}/synonyms/JSON`);
+    const info = j && j.InformationList && j.InformationList.Information && j.InformationList.Information[0];
+    if (!info) return null;
+    return {
+      cid: info.CID || null,
+      synonyms: (info.Synonym || []).filter((s) => s.length <= 40).slice(0, 6),
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function spell(term) {
   try {
     const j = await getJson(`${RX}/spellingsuggestions.json?name=${encodeURIComponent(term)}`);
     const s = j && j.suggestionGroup && j.suggestionGroup.suggestionList && j.suggestionGroup.suggestionList.suggestion;
     return Array.isArray(s) ? s.slice(0, 5) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
 
-/* Never throws. Returns { found, query, searchedAs?, label?, suggestions?, unavailable? } */
+/* Never throws. Returns { found, query, searchedAs?, label?, dailymed?, medlineplus?, pubchem?, suggestions?, unavailable? } */
 async function lookup(name, extraTerms = []) {
   const base = cleanName(name);
   if (base.length < 3) return { found: false, query: name, suggestions: [] };
   const terms = [ALIASES[base], base, ...extraTerms.map((t) => { const c = cleanName(t); return ALIASES[c] || c; })]
     .filter((t, i, a) => t && t.length >= 3 && a.indexOf(t) === i);
   try {
+    let label = null;
+    let matchedTerm = terms[0];
     for (const term of terms) {
-      const label = await fetchLabel(term);
-      if (label) return { found: true, query: name, searchedAs: term, label };
+      label = await fetchLabel(term);
+      if (label) {
+        matchedTerm = term;
+        break;
+      }
     }
-    return { found: false, query: name, suggestions: await spell(base) };
-  } catch (e) {
+    const [dailymed, medlineplus, pubchem] = await Promise.all([
+      fetchDailyMed(matchedTerm),
+      fetchMedlinePlus(matchedTerm),
+      fetchPubChem(matchedTerm),
+    ]);
+
+    if (label || dailymed.length || medlineplus.length) {
+      return {
+        found: !!label,
+        query: name,
+        searchedAs: matchedTerm,
+        label,
+        dailymed,
+        medlineplus,
+        pubchem,
+      };
+    }
+    return { found: false, query: name, dailymed: [], medlineplus: [], pubchem, suggestions: await spell(base) };
+  } catch {
     return { found: false, query: name, unavailable: true, suggestions: [] };
   }
 }
 
-module.exports = { lookup, cleanName };
+module.exports = { lookup, cleanName, fetchDailyMed, fetchMedlinePlus, fetchPubChem };

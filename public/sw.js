@@ -1,5 +1,5 @@
 /* Med Sense — lightweight offline cache for shell + core data */
-const CACHE = "medsense-v38";
+const CACHE = "medsense-v40";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,10 @@ const ASSETS = [
   "./scan-photo.html",
   "./medicine-scan.html",
   "./match.html",
+  "./janaushadhi.html",
+  "./js/jan.js",
+  "./js/janaushadhi.js",
+  "./data/pmbjp.json",
   "./js/match.js",
   "./js/match-core.js",
   "./medicine-library.html",

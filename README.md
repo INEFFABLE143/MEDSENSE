@@ -5,14 +5,14 @@ It does not diagnose disease or prescribe medication.
 
 - **Backend:** Node.js + Express (`server.js`, `external.js`, `library.js`)
 - **Frontend:** static pages in `public/`
-- **Data:** your own JSON data (`public/data/`), the **Medicine Study Library**, **plus a live lookup of the U.S. FDA drug-label database (openFDA)**, so users can search medicines that are not in your own data.
+- **Data:** your own JSON data (`public/data/`), the **Medicine Study Library**, **plus live lookups from openFDA, DailyMed, MedlinePlus and PubChem**, so users can search medicines that are not in your own data.
 
 ## Project structure
 
 ```
 med-sense/
 ├── server.js            # Express app and API routes
-├── external.js          # Live openFDA / RxNorm lookup (with cache and name aliases)
+├── external.js          # Live openFDA / DailyMed / MedlinePlus / PubChem / RxNorm lookup (with cache and name aliases)
 ├── library.js           # Merges the Medicine Study Library into the checker's medicine data
 ├── disb.js              # Indian Drug Directory: loads and searches the C-DAC DISB data (in memory)
 ├── package.json
@@ -171,84 +171,6 @@ MIT (see `LICENSE`). Data from openFDA is public domain (CC0).
 - The NLEM document has no mechanisms of action. Those stay blank for the new entries until they are written and checked. The 41 starter entries keep their existing notes.
 - Entries flagged `formsNeedReview` were rebuilt from table cells that the gazette splits across pages. Check them against the printed page.
 
-## Indian Drug Directory (DISB)
+## Jan Aushadhi (PMBJP)
 
-`drug-directory.html` and the `/api/disb/*` routes serve the **Drug Information Service Bundle v1.25** from C-DAC / NRCeS
-(Common Drug Codes for India): **3,283 substances, 10,303 generic medicines and 93,905 brands from 8,182 manufacturers**.
-Only values present in the DISB data are shown; empty fields are hidden.
-
-- Search page: brands, generics and substances, with detail pages (composition, indications, contraindications, interactions,
-  schedule, SNOMED CT / CAS / UNII ids, manufacturer, other brands of the same generic).
-- `search.html` and the medicine checker also show DISB matches when a medicine is not in your own data.
-- The data loads once at start-up (about 0.4 s and roughly 200 MB of memory).
-
-| Route | Returns |
-|-------|---------|
-| `GET /api/disb/stats` | Counts and source name |
-| `GET /api/disb/search?q=&type=all\|brand\|generic\|substance&limit=&offset=` | Matches, with totals for paging |
-| `GET /api/disb/search?mfr=<manufacturer id>` | Every brand of one manufacturer |
-| `GET /api/disb/suggest?q=` | Autocomplete names |
-| `GET /api/disb/brand/:id`, `/generic/:id`, `/substance/:id` | Full records (ids are SNOMED CT codes) |
-
-### Updating the DISB data
-
-1. Unzip the new DISB release; it contains the `substance`, `generic` and `medicine` index folders and the jar.
-2. Pull the Lucene jar out of the DISB jar (`BOOT-INF/lib/lucene-core-*.jar`), then for each index (Java 17+):
-   `java -cp lucene-core-9.12.1.jar scripts/disb-export/Export.java <index folder> <name>.jsonl`
-3. `npm run build:disb -- <folder holding the three .jsonl files>`
-
-### Licence and attribution
-
-DISB content (other than SNOMED CT) is CC BY 4.0, copyright C-DAC Pune; the DISB software is MIT-style "as is".
-It contains SNOMED CT International Release terms, governed by the SNOMED CT Affiliate License **extended to users within India**.
-Keep the attribution on the directory page and About page, and keep `public/data/disb/DISB-LICENSE.txt` with the data.
-C-DAC does not warrant the data to be complete or current.
-
-## Adding barcodes
-
-The "Scan a medicine" page matches pack barcodes against `public/data/barcodes.json`.
-Only add numbers you have read from a real pack: a wrong link would show the wrong medicine.
-
-1. Scan the pack, or read the number printed under the barcode.
-2. Run: `npm run barcode:add -- 8901234567890 "Dolo 650" "Strip of 15"` (the name must match `medicines.json` exactly).
-3. For many at once, make a CSV with the header `barcode,medicine,note` and run `npm run barcode:add -- --csv barcodes.csv`.
-4. Commit `public/data/barcodes.json` and redeploy.
-
-The script checks the barcode check digit and that the medicine exists. UPC-A, EAN-13 and GTIN-14 forms of the same product are treated as one code. A scanned number with a wrong check digit is reported as a probable misread.
-
-## Push notification troubleshooting
-
-- Open `/api/push/debug?key=YOUR_CRON_SECRET` to see the storage mode, subscriber count, last tick and recent send errors.
-- Use `DATABASE_URL` (Neon) so subscribers survive restarts. With no database, subscribers live in memory and are re-registered when they next open the Tools page.
-- Do not change `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` after people subscribe. If you must, visitors re-sync automatically when they open the Tools page.
-- Point cron-job.org at `/api/push/tick?key=YOUR_CRON_SECRET` every minute so reminders also fire while Render is asleep.
-
-- On the **Tools page → Notifications** there are two buttons: **Check notifications** (shows exactly what is wrong on this device) and **Send test notification** (sends a real push and shows the push service's real answer).
-- `/api/push/debug` now lists `events`: every time a subscriber was added or removed, and why.
-
----
-
-## UI / Animation polish (December 2026)
-
-The following improvements were applied while keeping the site 100 % vanilla JS (no React):
-
-- **Enhanced `effects.js` + `effects.css`**
-  - Smoother Aurora WebGL hero
-  - Better split-text and blur-in animations
-  - Improved card spotlight + gentle 3D tilt
-  - Staggered fade-in on scroll
-  - Count-up for statistics
-  - Click sparks + button ripple feedback
-  - Soft page-enter animation
-  - Keyboard focus-ring polish
-  - Full `prefers-reduced-motion` respect
-
-- **Sidebar & layout polish**
-  - Smoother open/close transitions
-  - Better active-link highlight
-  - Progress bar adjusts when sidebar is open on wide screens
-
-- **Records page**
-  - Fully restyled to match the rest of Med Sense (hero, cards, dark mode, sidebar)
-
-All medical content and data remain completely untouched.
+2,453 items, list dated 26 December 2026. To update, save the new CSV as `data/pmbjp.csv` and run `node scripts/build-pmbjp-data.mjs`.

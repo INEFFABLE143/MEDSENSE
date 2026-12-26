@@ -143,6 +143,10 @@ input[type=text]{width:100%;padding:10px 14px;border:1.5px solid var(--line);bor
         '<p style="font-size:14px"><b>Precautions:</b> '+esc(m.precautions)+'</p>'+
         '<p style="margin-top:6px"><a href="index.html#m/'+encodeURIComponent(m.name)+'">Full details</a> · <a href="checker.html?medicine='+encodeURIComponent(m.name)+'">Check this medicine</a></p>'+altsHtml(r);
     }
+    if(r.disbBrand){
+      var b=r.disbBrand;
+      return '<p><span class="badge ok">✔ Found in Indian Drug Directory</span></p><p style="margin-top:8px"><b>'+esc(b.medicine||b.brand)+'</b></p><p class="meta">'+esc(b.manufacturer||"")+'. Check the strength and form against your pack.</p><p><a href="drug-directory.html?q='+encodeURIComponent(b.brand)+'">View in Drug Directory</a></p>';
+    }
     if(r.status==="possible"){
       return '<p><span class="badge medium">Not sure</span> Did you mean:</p><div>'+r.suggestions.map(function(n){return '<button type="button" class="chip" data-fix="'+esc(n)+'">'+esc(n)+'</button>'}).join("")+'</div>';
     }

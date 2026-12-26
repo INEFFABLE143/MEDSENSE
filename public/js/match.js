@@ -55,7 +55,13 @@
         row("Release type", f(r.a, "release"), f(r.b, "release")) + row("Company", a.manufacturer.name, b.manufacturer.name) + "</table></div>" +
         (r.a ? "<h3>About the medicine asked for</h3>" + guides(r.a) : "") +
         (r.b && r.a && r.b.names !== r.a.names ? "<h3>About the medicine you were given</h3>" + guides(r.b) : "") +
+        '<div id="janm"></div>' +
         '<p><button type="button" id="share">Share with my pharmacist</button></p>';
+      MSJan.load().then(function (j) {
+        if (n !== run) return;
+        var m = j.items.filter(function (i) { return MSJan.same(a.generic, i[1]); });
+        if (m.length) $("janm").innerHTML = "<h3>Jan Aushadhi option for the medicine asked for</h3><p>Listed with the same ingredient and strength. Confirm with your pharmacist before switching.</p>" + m.slice(0, 3).map(MSJan.card).join("");
+      }).catch(function () {});
       $("share").onclick = function () {
         var t = "Med Sense check\nAsked for: " + a.medicine + " (" + a.manufacturer.name + ")\nGiven: " + b.medicine + " (" + b.manufacturer.name + ")\nResult: " + v[1] + (r.diffs.length ? " (" + r.diffs.join(", ") + ")" : "") + "\nPlease confirm before I take it.";
         var btn = this;

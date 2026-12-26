@@ -67,13 +67,14 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
 <link rel="stylesheet" href="css/glass.css">
 <link rel="stylesheet" href="css/fixes.css">
 <script src="js/invite.js"></script>
+<script src="js/jan.js"></script>
 </head>
 <body class="ux-redesign">
 <script src="js/sidebar.js"></script>
 <div class="container">
 <header class="hero">
   <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
-  <div><h1>Search all medicines</h1><p class="subtitle">Your Med Sense database, India's drug directory (C-DAC) and the live U.S. FDA drug-label database</p></div>
+  <div><h1>Search all medicines</h1><p class="subtitle">Your Med Sense database, India's drug directory (C-DAC), Jan Aushadhi (PMBJP) prices and live U.S. references (openFDA, DailyMed, MedlinePlus, PubChem)</p></div>
   <a class="back" href="./">&larr; Dashboard</a>
 </header>
 <div class="main">
@@ -83,7 +84,8 @@ h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 
   </form>
   <p class="hint">Tip: generic names work best online (paracetamol, ibuprofen, metformin). Indian-only brands may not be found in the FDA database.</p>
   <div id="out"></div>
-  <p class="note">Educational information only. It does not diagnose disease or prescribe medication. Online results come from U.S. FDA labels; the Indian directory comes from C-DAC's DISB (CC BY 4.0). Always check your pack label and ask a doctor or pharmacist.</p>
+  <div id="jan"></div>
+  <p class="note">Educational information only. It does not diagnose disease or prescribe medication. Online results come from U.S. sources (openFDA, DailyMed, MedlinePlus, PubChem); the Indian directory comes from C-DAC's DISB (CC BY 4.0). Jan Aushadhi products and prices come from the PMBJP list (26 December 2026). Always check your pack label and ask a doctor or pharmacist.</p>
 </div>
 <footer class="site-footer">
   <img class="brand-logo is-light" src="img/med-sense-logo.svg" alt="Med Sense - Medicine, made clear." width="168" height="46">
@@ -122,18 +124,28 @@ function disbCard(x,term){
   return h+'<p class="hint"><a href="drug-directory.html?q='+encodeURIComponent(term)+'">See all results in the Indian Drug Directory</a></p>';
 }
 function chips(list){return '<div class="chips">'+list.map(function(n){return '<button type="button" class="chip" data-q="'+esc(n)+'">'+esc(n)+'</button>'}).join("")+'</div>'}
+function janSearch(term){
+  var el=document.getElementById("jan"); el.innerHTML="";
+  MSJan.load().then(function(d){
+    if(qi.value.trim()!==term) return;
+    var r=MSJan.search(d.items,term);
+    el.innerHTML='<h2>Jan Aushadhi (PMBJP)</h2>'+(r.length?r.slice(0,6).map(MSJan.card).join(""):'<p class="hint">No product with this name in the PMBJP list. Try the ingredient (generic) name.</p>')+
+      '<p class="hint"><a href="janaushadhi.html?q='+encodeURIComponent(term)+'">'+(r.length>6?"See all "+r.length+" products":"Browse the full list")+'</a></p>';
+  }).catch(function(){el.innerHTML='<p class="hint">The Jan Aushadhi list could not be loaded.</p>'});
+}
 async function search(term){
   term=term.trim(); if(term.length<2) return;
   out.innerHTML='<p class="lead">Searching...</p>';
   history.replaceState(null,"","?q="+encodeURIComponent(term));
+  janSearch(term);
   try{
     var r=await fetch("/api/lookup?q="+encodeURIComponent(term)); var d=await r.json();
     if(!r.ok) throw new Error(d.error||"Search failed");
     var h="", ext=d.external||{};
     if(d.local) h+=localCard(d.local)+libCard(d.library);
     h+=disbCard(d.disb,term);
-    if(ext.found) h+='<h2>U.S. FDA drug label</h2>'+window.renderFdaCard(ext);
-    if(!d.local && !ext.found && !d.disb){
+    var extCard=window.renderFdaCard(ext); if(extCard) h+='<h2>U.S. drug references</h2>'+extCard;
+    if(!d.local && !extCard && !d.disb){
       h+='<div class="box warn"><h3>No match found for "'+esc(term)+'"</h3><p>'+(ext.unavailable?'The online drug database could not be reached right now. Please try again later.':'Try the generic (ingredient) name, or check the spelling.')+'</p></div>';
       var sug=(d.localDidYouMean||[]).concat(ext.suggestions||[]).filter(function(n,i,a){return a.indexOf(n)===i});
       if(sug.length) h+='<h2>Did you mean?</h2>'+chips(sug);

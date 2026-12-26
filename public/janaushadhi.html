@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#0a4d4e">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Med Sense - Jan Aushadhi medicines</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/svg+xml" href="img/med-sense-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/brand.css">
+<link rel="stylesheet" href="css/layout.css">
+<script src="js/theme.js"></script>
+<script src="js/install.js"></script>
+<style>
+:root{--ink:#0a2e30;--pine:#0a4d4e;--teal:#0f8a82;--mint:#7ff0d0;--mist:#eaf6f3;--paper:#f6fbfa;--line:#d3e5e1;--muted:#587571;--amber:#f5a524;--amber-bg:#fff6e0;--font-display:"Bricolage Grotesque","Trebuchet MS",Arial,sans-serif;--font-body:"Manrope","Segoe UI",Arial,sans-serif}
+[data-theme="dark"]{color-scheme:dark;--ink:#eaf6f4;--pine:#8fe3d4;--teal:#19a79d;--mist:#143332;--paper:#0f2322;--line:#2a4a46;--muted:#9ab8b3;--amber-bg:#33280e}
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;padding:28px 16px;font-family:var(--font-body);color:var(--ink);line-height:1.55;background:radial-gradient(900px 500px at 8% -10%,#c9f1e6 0%,transparent 60%),radial-gradient(800px 500px at 100% 0%,#dcdcff 0%,transparent 55%),#eef6f4}
+[data-theme="dark"] body{background:radial-gradient(900px 520px at 5% -10%,#0f4a43 0%,transparent 60%),#070f0f}
+input,button{font:inherit}
+.container{width:1100px;max-width:100%;margin:auto;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 30px 70px -20px rgba(10,77,78,.35)}
+[data-theme="dark"] .container{background:#0c1a19;border:1px solid #1f3d39}
+.hero{position:relative;display:flex;align-items:center;gap:22px;padding:40px 40px 44px;color:#fff;background:linear-gradient(120deg,#062a33 0%,#0a4d4e 55%,#0f8a82 100%)}
+.logo-img{flex:none;width:74px;height:74px;border-radius:22px;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
+h1{font-family:var(--font-display);font-weight:800;font-size:40px;line-height:1.05;letter-spacing:-.02em}
+.subtitle{margin-top:8px;color:#c9ece6}
+.back{position:absolute;top:18px;right:22px;color:#fff;text-decoration:none;font-weight:700;font-size:14px;padding:8px 16px;border:1.5px solid rgba(255,255,255,.5);border-radius:99px;background:rgba(255,255,255,.12)}
+.main{padding:30px 40px 36px}
+h2{font-family:var(--font-display);font-size:22px;color:var(--pine);margin:22px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row input{flex:1;min-width:220px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;font-size:16px;color:var(--ink);background:var(--paper)}
+.row button{padding:14px 26px;border:0;border-radius:14px;background:var(--teal);color:#fff;font-weight:700;cursor:pointer}
+.hint,.lead{color:var(--muted);font-size:14px;margin-top:8px}
+.box{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 20px;margin-top:12px}
+.box h3{font-family:var(--font-display);font-size:16px;color:var(--pine);margin-bottom:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 14px}
+.warn{background:var(--amber-bg);border-color:var(--amber)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1.5px solid var(--line);background:var(--paper);color:var(--pine);font-weight:600;font-size:14px;padding:6px 14px;border-radius:99px;cursor:pointer}
+.chip:hover{background:var(--pine);color:#fff}
+.badge{display:inline-block;background:var(--mist);color:var(--pine);font-weight:700;font-size:12px;padding:2px 10px;border-radius:99px}
+.note{font-size:13px;color:var(--muted);margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+.theme-toggle{position:fixed;right:16px;bottom:16px;z-index:50;padding:10px 18px;border-radius:99px;border:1.5px solid rgba(127,240,208,.5);background:#0b6f69;color:#fff;font-size:14px;cursor:pointer}
+@media(max-width:700px){.hero{padding:32px 22px 40px}h1{font-size:30px}.main{padding:24px 20px}.logo-img{width:58px;height:58px}.back{position:static;margin-left:auto}}
+[data-theme="dark"] .row button{background:#0b7f78;color:#fff}
+@media(max-width:700px){.hero{flex-wrap:wrap}.back{order:3;margin-left:0}}
+</style>
+<link rel="stylesheet" href="css/effects.css">
+<script src="js/effects.js" defer></script>
+<link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Med Sense">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="js/features.js" defer></script>
+<link rel="stylesheet" href="css/ux.css">
+<script src="js/ux.js" defer></script>
+<script src="js/extras.js"></script>
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/glass.css">
+<link rel="stylesheet" href="css/fixes.css">
+<script src="js/invite.js"></script>
+<style>.main{padding:20px}.main .box{margin:10px 0;padding:14px;border:1px solid var(--line);border-radius:14px}.jg{width:100%;margin:10px 0;padding:12px}#q{width:100%;padding:13px}#more{padding:10px 20px;border-radius:99px;cursor:pointer}</style>
+</head>
+<body class="ux-redesign">
+<script src="js/sidebar.js"></script>
+<div class="container">
+<header class="hero">
+  <img src="img/med-sense-icon.svg" alt="Med Sense logo" class="logo-img" width="74" height="74">
+  <div><h1>Jan Aushadhi medicines</h1><p class="subtitle">Affordable generics under the Pradhan Mantri Bhartiya Janaushadhi Pariyojana (PMBJP)</p></div>
+  <a class="back" href="./">&larr; Dashboard</a>
+</header>
+<div class="main">
+  <input id="q" type="search" placeholder="Medicine name or drug code" aria-label="Search Jan Aushadhi list" autocomplete="off">
+  <select id="g" class="jg" aria-label="Group"><option value="">All groups</option></select>
+  <p id="count" aria-live="polite">Loading…</p><div id="list"></div><button type="button" id="more" hidden>Show more</button>
+  <p class="hint">Source: PMBJP product list from <a href="https://janaushadhi.gov.in/" target="_blank" rel="noopener">janaushadhi.gov.in</a>, downloaded 26 December 2026. Prices and availability can change. Ask your pharmacist or doctor before switching medicines.</p>
+</div>
+</div>
+<script src="js/jan.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)},items=[],n=30;
+  function show(){var r=MSJan.search(items,$("q").value).filter(function(i){return !$("g").value||i[4]===$("g").value});
+    $("count").textContent=r.length?r.length+" of "+items.length+" products":"No product found in this list.";
+    $("list").innerHTML=r.slice(0,n).map(MSJan.card).join("");$("more").hidden=r.length<=n;}
+  MSJan.load().then(function(d){items=d.items;Array.from(new Set(items.map(function(i){return i[4]}))).sort().forEach(function(x){$("g").add(new Option(x,x))});
+    $("q").value=new URLSearchParams(location.search).get("q")||"";show()}).catch(function(){$("count").textContent="The list could not be loaded. Check your connection and reload."});
+  $("q").oninput=$("g").onchange=function(){n=30;show()};$("more").onclick=function(){n+=30;show()};
+})();
+</script>
+<script src="js/motion.js"></script>
+</body>
+</html>

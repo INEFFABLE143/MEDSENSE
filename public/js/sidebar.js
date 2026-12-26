@@ -26,6 +26,7 @@
     { key: "sym", href: "tools.html#sym", ico: "🤒", label: "Symptom helper" },
     { key: "compare", href: "index.html#compare", ico: "⚖️", label: "Compare medicines" },
     { key: "match", href: "match.html", ico: "🔁", label: "Match My Medicine" },
+    { key: "jan", href: "janaushadhi.html", ico: "🏪", label: "Jan Aushadhi (PMBJP)" },
     { key: "medscan", href: "medicine-scan.html", ico: "📷", label: "Scan a medicine pack" },
     { key: "scan", href: "scan.html", ico: "📄", label: "Scan prescription text" },
     { key: "scanphoto", href: "scan-photo.html", ico: "🖼️", label: "Scan prescription photo" },
@@ -78,6 +79,7 @@
     if (page === "scan.html") return "scan";
     if (page === "scan-photo.html") return "scanphoto";
     if (page === "match.html") return "match";
+    if (page === "janaushadhi.html") return "jan";
     if (page === "medicine-scan.html") return "medscan";
     if (page === "checker.html") return "checker";
     if (page === "how-to.html") return "howto";

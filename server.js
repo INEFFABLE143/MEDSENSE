@@ -224,7 +224,17 @@ app.get("/api/lookup", async (req, res) => {
   if (q.length < 2) return res.status(400).json({ error: "Type at least 2 characters." });
   const key = findMedicineKey(q);
   const local = key ? { name: key, ...medicines[key] } : null;
-  const extra = local ? [local.actives && local.actives[0]].filter(Boolean) : [];
+  const disb = DISB.lookup(q);
+
+  const extra = [];
+  if (local && local.actives && local.actives[0]) extra.push(local.actives[0]);
+  if (disb && disb.brands && disb.brands.items && disb.brands.items[0] && disb.brands.items[0].generic) {
+    extra.push(disb.brands.items[0].generic.split(/\d/)[0].trim());
+  }
+  if (disb && disb.substances && disb.substances.items && disb.substances.items[0]) {
+    extra.push(disb.substances.items[0].name);
+  }
+
   const ext = await external.lookup(q, extra);
   res.json({
     query: q,
@@ -382,7 +392,7 @@ function alternativesFor(medicineKey) {
 function cleanName(text) {
   return normalize(text)
     .replace(/^\W*rx\b[\s.:]*/, " ")
-    .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|susp|suspension|inj|injection|cream|gel|oint|ointment|drops|inhaler|sachet)\b\.?/g, " ")
+    .replace(/\b(tab|tabs|tablet|tablets|cap|caps|capsule|capsules|syp|syrup|susp|suspension|inj|injection|cream|gel|oint|ointment|drops|inhaler|sachet|spray|aerosol|balm|lotion|liniment|rub)\b\.?/g, " ")
     .replace(/\b\d+(\.\d+)?\s*(mg|mcg|µg|g|ml|iu|%)\b/g, " ")
     .replace(/[^a-z0-9 \-()]/g, " ")
     .replace(/\s+/g, " ")
@@ -414,13 +424,26 @@ function matchMedicine(written, genericGuess) {
       )
       .sort((a, b) => b.length - a.length)[0];
     if (inside) return { status: "matched", via: t.via, key: inside };
-    // active-ingredient match (e.g. "acetaminophen" -> Paracetamol)
-    if (cleaned.length >= 4) {
+
+    // active-ingredient match (word-boundary only, prevents false matches like Volini -> B12)
+    if (cleaned.length >= 5) {
+      const re = new RegExp(`(^|[^a-z0-9])${cleaned.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`);
       const byIngredient = Object.keys(medicines).find((k) => {
         const hay = normalize(`${medicines[k].ingredient || ""} ${(medicines[k].actives || []).join(" ")}`);
-        return hay.includes(cleaned);
+        return re.test(hay);
       });
       if (byIngredient) return { status: "matched", via: "ingredient", key: byIngredient };
+    }
+
+    // Fallback to India's DISB directory (93,905 Indian brands like Volini Spray)
+    if (DISB.isReady() && cleaned.length >= 4) {
+      // Exact brand name only: a close name can be a different medicine.
+      const d = DISB.search(cleaned, { type: "brand", limit: 50 });
+      const form = (String(written).toLowerCase().match(/\b(spray|gel|cream|ointment|syrup|drops|injection|inhaler|tablet|capsule)\b/) || [])[1];
+      const hit = ((d && d.brands && d.brands.items) || []).find(
+        (x) => normalize(x.brand) === cleaned && (!form || String(x.medicine).toLowerCase().includes(form))
+      );
+      if (hit) return { status: "disb_matched", via: "disb", disbBrand: hit };
     }
   }
   // Not certain: only offer "did you mean", never auto-accept a fuzzy match
@@ -431,6 +454,15 @@ function matchMedicine(written, genericGuess) {
 }
 
 function describeMatch(m) {
+  if (m.status === "disb_matched" && m.disbBrand) {
+    const b = m.disbBrand;
+    return {
+      status: "disb_matched",
+      matchedVia: "disb",
+      disbBrand: b,
+      alternatives: [],
+    };
+  }
   if (!m.key) return { status: m.status, suggestions: m.suggestions || [] };
   const rec = medicines[m.key];
   return {
@@ -462,7 +494,7 @@ function extractDosage(line) {
 }
 
 const MED_LINE_START =
-  /^\W*(?:rx\b\W*)?(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops|sachet|inhaler)\b/i;
+  /^\W*(?:rx\b\W*)?(\d+\s*[.)\-:]?\s*)?\W*(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|susp|cream|oint|gel|drops|sachet|inhaler|spray)\b/i;
 
 function matchPrescriptionLines(lines) {
   const results = [];
@@ -476,7 +508,7 @@ function matchPrescriptionLines(lines) {
     if (line.length < 3) continue;
 
     let m = matchMedicine(line, "");
-    if (m.status !== "matched") {
+    if (m.status !== "matched" && m.status !== "disb_matched") {
       m = null;
       const tokens = normalize(line).split(/[^a-z]+/).filter((t) => t.length >= 5);
       for (const t of tokens) {
@@ -498,7 +530,7 @@ function matchPrescriptionLines(lines) {
       genericName: "",
       strength: (line.match(/\b\d+(\.\d+)?\s*(mg|mcg|g|ml|iu)\b/i) || [""])[0],
       dosage: extractDosage(line),
-      confidence: m.status === "matched" ? (m.via === "name" ? "high" : "medium") : "low",
+      confidence: m.status === "matched" ? (m.via === "name" ? "high" : "medium") : m.status === "disb_matched" ? "medium" : "low",
       ...describeMatch(m),
     });
   }
