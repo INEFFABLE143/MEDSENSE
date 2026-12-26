@@ -89,9 +89,19 @@
     var d = document.querySelector(".ux-dock");
     if (!d) {
       var menu = document.createElement("details"); menu.className = "ux-menu";
-      menu.innerHTML = '<summary>Settings</summary><div class="ux-dock"><button type="button" class="ux-text">Larger text</button></div>';
+      menu.innerHTML = '<summary aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.82-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.26 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.17-2.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.26V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.74 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></summary><div class="ux-dock"><button type="button" class="ux-text">Larger text</button></div>';
       document.body.appendChild(menu); d = menu.lastChild;
       d.firstChild.style.cssText = "border:0;border-radius:99px;background:#0b6f69;color:#fff;font-weight:700;cursor:pointer";
+      document.addEventListener("click", function (e) { if (!menu.contains(e.target)) menu.open = false; });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu.open = false; });
+      d.addEventListener("click", function (e) { if (e.target.closest(".feedback-fab,.ux-rate,.ms-read")) menu.open = false; });
+      if (page !== "index.html" && page !== "dashboard.html" && page !== "" && page !== "admin.html") {
+        var rate = document.createElement("button");
+        rate.type = "button"; rate.className = "ux-rate"; rate.textContent = "⭐ Rate & Suggest";
+        rate.style.cssText = "border:0;border-radius:99px;background:#f5a524;color:#1a1200;font-weight:700;cursor:pointer";
+        rate.onclick = function () { location.href = "index.html?rate=1"; };
+        d.appendChild(rate);
+      }
       d.firstChild.onclick = function () {
         var on = document.documentElement.classList.toggle("ux-big");
         try { localStorage.setItem("ux-big", on ? "1" : ""); } catch (e) {}

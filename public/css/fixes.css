@@ -70,3 +70,13 @@ html body .ms-install .ms-install-x{padding:8px 4px!important;background:transpa
 #more{margin:12px auto;display:block}
 #file::file-selector-button{margin-right:12px}
 .ms-clear{padding:6px 14px;font-size:13px;margin-top:10px}
+
+/* Settings gear, top right */
+body .ux-menu{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:12px;bottom:auto;z-index:95}
+body .ux-menu summary{width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid rgba(94,234,212,.5)}
+body .ux-menu summary::-webkit-details-marker{display:none}
+body .ux-menu .ux-dock{top:52px;bottom:auto;right:0;width:200px;padding:10px;border-radius:18px;background:#062b2e;border:1px solid rgba(94,234,212,.35);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.ms-stop{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:66px;z-index:95;height:44px;padding:0 16px;border-radius:99px;border:0;background:#b3261e;color:#fff;font-weight:700;cursor:pointer}
+.ms-stop[hidden]{display:none}
+@media print{.ms-stop{display:none}}
+

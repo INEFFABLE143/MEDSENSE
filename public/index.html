@@ -965,6 +965,7 @@ document.addEventListener("keydown",function(e){
   fab.type="button";
   fab.textContent="Rate & Suggest";
   document.body.appendChild(fab);
+  if(/[?&]rate=1/.test(location.search)) setTimeout(function(){fab.click();history.replaceState(null,"",location.pathname+location.hash)},600);
   let rating=0;
   fab.onclick=function(){
     if(document.getElementById("fb-backdrop"))return;
